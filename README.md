@@ -1,0 +1,65 @@
+# EEG ile uyku evresi sınıflandırma
+
+## Projenin amacı
+
+Sleep-EDF kayıtlarındaki 30 saniyelik EEG bölümlerini sınıflandırmak ve veri hazırlama ile eğitim kararlarının doğrulama başarısına etkisini ölçmek.
+
+## Uyku evreleri
+
+W (uyanıklık), N1, N2, N3 (derin uyku) ve REM. Orijinal 3 ve 4 etiketleri N3 altında birleştirilir. Hareket ve puanlanmamış bölümler eğitimden çıkarılır.
+
+## Veri seti
+
+[Sleep-EDF Database Expanded v1.0.0](https://physionet.org/content/sleep-edfx/1.0.0/) içindeki Sleep Cassette alt koleksiyonu 78 katılımcı, 153 gece ve 306 EDF dosyası içerir. Pilot ayrım 16 eğitim ve 4 doğrulama kişisinden oluşur. Nihai ayrım 54 eğitim, 12 doğrulama, 12 test kişisidir. Ayrımlar `data/splits/` altında saklanır. Bu projedeki ayrımlar, veri özetleri ve deney çıktıları Bob Kemp'in PhysioNet'te [ODC Attribution v1.0](https://physionet.org/content/sleep-edfx/view-license/1.0.0/) ile yayımlanan veri setinden üretilmiştir.
+
+## Kullanılan teknolojiler
+
+Python 3.12, NumPy, pandas, SciPy, MNE, PyTorch CPU, Matplotlib ve JupyterLab.
+
+## Model mimarileri
+
+Uygulanan model, 100 Hz Fpz–Cz kanalından bir epoch alan 6.245 parametreli 1D-CNN'dir. Üç evrişim bloğundan sonra zaman ekseninde ortalama ve maksimum havuzlama yapılır ve ağ beş sınıf için skor üretir. CNN-LSTM ve Streamlit uygulaması planlanan çalışmalardır.
+
+## Proje klasör yapısı
+
+- `src/` veri indirme, hazırlama, eğitim ve değerlendirme kodu.
+- `configs/` deney ayarları ve eğitim istatistikleri.
+- `data/splits/` sabit katılımcı ayrımları. Ham ve işlenmiş veri yerelde üretilir.
+- `notebooks/` Aşama 01–05.1 analizleri.
+- `reports/` aşama, literatür ve yöntem raporları ile grafikler.
+- `experiments/` deney ayarları, kayıplar ve doğrulama metrikleri.
+- `models/` tamamlanmış koşuların seçili ağırlıkları ve Aşama 05.1'in en iyi ve son ağırlıkları.
+- `scripts/`, `tests/`, `docs/` kurulum, doğrulama, test ve ekip rehberi.
+
+## Tamamlanan aşamalar
+
+- [01](reports/ASAMA_01_RAPORU.md) pilot kapsam ve veri bütünlüğü.
+- [02](reports/ASAMA_02_RAPORU.md) yöntem analizi ve [02.1](reports/ASAMA_02_1_RAPORU.md) Sleep Cassette kapsamının genişletilmesi.
+- [03](reports/ASAMA_03_RAPORU.md) katılımcı ayrımları, EEG deposu ve kalite denetimi.
+- [04](reports/ASAMA_04_RAPORU.md) pilot CNN.
+- [05](reports/ASAMA_05_RAPORU.md) nihai ayrımda üç CNN koşulunun karşılaştırılması.
+- [05.1](reports/ASAMA_05_1_RAPORU.md) eşit adım bütçesiyle altı CNN koşusu ve üç seed üzerinden karşılaştırma.
+
+## Güncel proje durumu
+
+Altı Aşama 05.1 koşusu tamamlandı. Son koşu E02_s20261212, 11 Aralık 2026 saat 17.22.58'de tamamlandı. Bu koşunun en iyi doğrulama Macro-F1 değeri 0,7087, son adım değeri 0,7020.
+
+## Gerçek deney sonuçları
+
+- Aşama 04 pilot doğrulama accuracy 0,9402, Macro-F1 0,7760.
+- Aşama 05 E01 (tam eğitim) accuracy 0,8934, Macro-F1 0,6960.
+- Aşama 05 E02 (eğitimde Wake kırpma) accuracy 0,8924, Macro-F1 0,7053 ve N1 F1 0,3582.
+- Aşama 05 E03 (sınıf ağırlıkları) accuracy 0,8235, Macro-F1 0,6839 ve N1 recall 0,6642.
+- Aşama 05.1 en iyi ağırlıkların doğrulama Macro-F1 ortalaması ve örneklem standart sapması E01 için 0,6932 ± 0,0050, E02 için 0,7055 ± 0,0029 (üç seed). E01_s20261212'nin 1.557,35 dakikalık duvar süresi eğitim kesintisini içerdiği için süre karşılaştırmasından çıkarıldı.
+
+## Projenin sınırlılıkları
+
+Bu skorlar doğrulama kümesine aittir. Ayrılmış 12 kişilik test kümesinde sonuç raporlanmadı. Pilot ve nihai doğrulama farklı katılımcıları içerir. Model tek kanal ve tek epoch kullanır. N1 performansı sınıf dengesizliğine duyarlıdır.
+
+## Kurulum ve çalıştırma
+
+Windows x64 ve Python 3.12 ile proje kökünde `./scripts/setup.ps1` çalıştırın. Ardından `./.venv-repro/Scripts/python.exe scripts/verify_model.py` ile yayımlanan E02 ağırlığından CPU çıkarımını doğrulayın. [Kurulum rehberi](docs/KURULUM_REHBERI.md) veri hazırlama, notebook, test ve eğitim komutlarını içerir.
+
+## Ekip üyelerinin GitHub üzerinden çalışma yöntemi
+
+Güncel `main` üzerinden görev dalı açın ve değişiklikleri pull request ile incelemeye gönderin. Erişim, dal koruması ve çakışma çözümü [kurulum rehberinde](docs/KURULUM_REHBERI.md#ekip-çalışması) açıklanır.
