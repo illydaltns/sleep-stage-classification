@@ -36,6 +36,10 @@ __pycache__/
 !/models/stage05_E0[123]_best.pt
 !/models/stage05_1_E0[12]_s2026121[012]_best.pt
 !/models/stage05_1_E0[12]_s2026121[012]_last.pt
+!/models/stage06_cnn_lstm_pilot.pt
+!/models/stage06_1_*.pt
+!/models/stage06_2_*.pt
+!/models/stage06_3_*.pt
 /experiments/cnn_stage05_1/*
 !/experiments/cnn_stage05_1/E0[12]_s2026121[012]/
 !/experiments/cnn_stage05_1/reference.json

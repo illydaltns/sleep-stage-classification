@@ -41,25 +41,37 @@ class EpochDataset:
         context = selected if role == "train" else frame.signal_valid & frame[f"{pool}_role"].eq(role)
         positions = frame.index[context].to_numpy()
         nights = frame.recording.to_numpy()
+        people = frame.subject.to_numpy()
+        epochs = frame.epoch_index.to_numpy()
         boundaries = np.r_[True, (np.diff(positions) != 1) |
-                           (nights[positions[1:]] != nights[positions[:-1]])] if len(positions) else []
+                           (nights[positions[1:]] != nights[positions[:-1]]) |
+                           (people[positions[1:]] != people[positions[:-1]]) |
+                           (np.diff(epochs[positions]) != 1)]
         self.indices = frame.index[selected].to_numpy()
         self.labels = frame.label_id.to_numpy(dtype=np.int64)[self.indices]
         position_in_context = np.searchsorted(positions, self.indices)
         starts = np.maximum.accumulate(np.where(boundaries, np.arange(len(positions)), 0))
         self.available = position_in_context - starts[position_in_context] + 1
         self.recordings = nights[self.indices]
+        self.subjects = people[self.indices]
+        self.epoch_indices = epochs[self.indices]
 
-    def batch(self, positions):
-        """Dönüş (x, y, context_mask). İlk kısa diziler sol taraftan maskeli."""
+    def context_rows(self, positions):
         positions = np.asarray(positions, dtype=np.int64)
         if positions.ndim != 1 or (positions < 0).any() or (positions >= len(self.indices)).any():
             raise IndexError("Batch indeksleri aralık dışında.")
         offsets = np.arange(self.sequence_length-1, -1, -1)
         valid = offsets[None, :] < self.available[positions, None]
-        rows = self.indices[positions, None] - np.where(valid, offsets, 0)
+        return self.indices[positions, None] - np.where(valid, offsets, 0), valid
+
+    def signal_rows(self, rows):
         signal = self.signal[rows[..., None], np.asarray(self.channel_indices), :]
-        signal = standardize(signal, self.parameters, self.channel_indices)
+        return standardize(signal, self.parameters, self.channel_indices)
+
+    def batch(self, positions):
+        """Dönüş (x, y, context_mask). İlk kısa diziler sol taraftan maskeli."""
+        rows, valid = self.context_rows(positions)
+        signal = self.signal_rows(rows)
         signal[~valid] = 0
         signal = signal.swapaxes(-1,-2)
         if self.sequence_length == 1:

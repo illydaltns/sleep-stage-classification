@@ -3,6 +3,10 @@ import torch
 from torch import nn
 
 
+def pool_features(x):
+    return torch.cat((x.mean(dim=-1), x.amax(dim=-1)), dim=-1)
+
+
 class PilotCNN(nn.Module):
     def __init__(self):
         super().__init__()
@@ -19,6 +23,9 @@ class PilotCNN(nn.Module):
     def forward(self, x):
         if x.ndim != 3 or tuple(x.shape[1:]) != (3000, 1):
             raise ValueError("Beklenen giriş (N, 3000, 1).")
-        x = self.features(x.transpose(1, 2).contiguous())
-        return self.head(torch.cat((x.mean(dim=2), x.amax(dim=2)), dim=1))
+        return self.head(self.encode(x.transpose(1, 2).contiguous()))
+
+    def encode(self, x):
+        x = self.features(x)
+        return pool_features(x)
 
