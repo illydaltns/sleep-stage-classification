@@ -60,15 +60,16 @@ Hazırlık, `data/splits/pilot_subjects.json` ve `final_subjects.json` içindeki
 python -m jupyterlab
 ```
 
-`notebooks/` içindeki 01–05.1 dosyalarını açın ve **Python (Sleep Stage CPU)** çekirdeğini seçin. Kaydedilmiş çıktılar veri indirmeden görüntülenebilir. Aşama 05.1 notebook'u yayımlanan CSV ve grafikleri kullanır. Aşama 01 notebook'u mevcut analiz özetini kullanır ve özet eksikse yerel EDF analizi yapar.
+`notebooks/` içindeki 01–06.3 dosyalarını açın ve **Python (Sleep Stage CPU)** çekirdeğini seçin. Kaydedilmiş çıktılar veri indirmeden görüntülenebilir. Aşama 06.3 notebook'u yayımlanan CSV ve grafikleri kullanır. Aşama 01 notebook'u mevcut analiz özetini kullanır ve özet eksikse yerel EDF analizi yapar.
 
 ## 8. Mevcut modeli yükleme ve doğrulama
 
 ```powershell
 python scripts/verify_model.py
+python scripts/verify_stage06_3.py
 ```
 
-Bu kontrol E02 ağırlıklarını `weights_only=True` ile CPU'da yükler ve yapay bir girişten beş sonlu skor bekler. Geçmiş doğrulama metrikleri `experiments/cnn_stage05/comparison.csv` dosyasındadır. Gerçek E02 girdisi tek Fpz–Cz kanalından 3.000 örnek içerir ve final/wake30 eğitim parametreleriyle standardize edilir.
+İlk komut E02 CNN'i, ikinci komut altı CNN–LSTM koşusunun en iyi ve son ağırlığını `weights_only=True` ile CPU'da yükler. E06 temel model ve E04-B karşılaştırma modelidir. Ağırlık yolları [proje devir rehberinde](PROJE_DEVIR_REHBERI.md). CNN–LSTM girdisi en fazla beş nedensel epoch, tek Fpz–Cz kanalı ve epoch başına 3.000 örnek içerir. Gerçek EEG girişleri final/wake30 eğitim parametreleriyle standardize edilir.
 
 ## 9. Gerektiğinde eğitim
 
@@ -83,6 +84,21 @@ python src/training/train_cnn_stage05_1.py --run-id E02_s20261212
 ```
 
 Aşama 05'te tek koşu için eğitim komutuna `--experiment E02` ekleyin. 05.1 betiği argümansız çalıştırıldığında altı koşuyu ele alır ve tamamlanmış `evaluation.json` dosyası bulunan koşuları atlar. Altı koşuyu sıfırdan üretmek için ayrı klondaki `experiments/cnn_stage05_1/` klasörünü önce depo dışına arşivleyin, ardından betiği argümansız çalıştırın. Bütün koşuların yerel tahmin dosyaları oluşunca `python src/evaluation/report_cnn_stage05_1.py` ile toplu raporu oluşturun. Depodaki seçili ağırlıklar çıkarım içindir. Eğitim kaldığı yerden devam edecekse aynı koşunun kendi yerel devam checkpoint'i gerekir.
+
+### Aşama 06 pilotu
+
+[Pilot notebook'u](../notebooks/06_cnn_lstm_pilot.ipynb) kayıtlı metrik ve grafikleri açar. Grafiklerin yeniden üretilmesi için ham veriye ihtiyaç yoktur.
+
+```powershell
+python src/evaluation/report_cnn_lstm_pilot.py
+python -m unittest discover -s tests -p test_stage_06.py -v
+```
+
+Pilotun yeniden üretilmesi için veri hazırlığını tamamladığınız ve Aşama 06 çıktılarını arşivlediğiniz ayrı bir çalışma kopyasında `python src/training/train_cnn_lstm_pilot.py` çalıştırın. Betik, E02 seed 20261210 kaynak ağırlığını okur ve en fazla 2.000 adım uygular. Mevcut pilot checkpoint’i veya değerlendirmesi varsa betik üzerine yazmayı reddeder.
+
+### Aşama 06.3 kayıtlı sonuçları
+
+`python src/evaluation/report_cnn_lstm_stage06_3.py` yayımlanan değerlendirme kayıtlarından grafik ve CSV sonuçlarını yeniden üretir. Kayıtlı sonuçların referans kopyalarını korumak için bu komutu ayrı bir çalışma kopyasında çalıştırın. Yeni deney protokolleri ve yerel devam checkpoint'lerinin kullanım koşulları [devir rehberinde](PROJE_DEVIR_REHBERI.md).
 
 ## 10. Testler
 

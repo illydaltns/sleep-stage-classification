@@ -18,7 +18,7 @@ Python 3.12, NumPy, pandas, SciPy, MNE, PyTorch CPU, Matplotlib ve JupyterLab.
 
 ## Model mimarileri
 
-Uygulanan model, 100 Hz Fpz–Cz kanalından bir epoch alan 6.245 parametreli 1D-CNN'dir. Üç evrişim bloğundan sonra zaman ekseninde ortalama ve maksimum havuzlama yapılır ve ağ beş sınıf için skor üretir. CNN-LSTM ve Streamlit uygulaması planlanan çalışmalardır.
+Temel model, 100 Hz Fpz–Cz kanalından bir epoch alan 6.245 parametreli 1D-CNN'dir. Aşama 06 pilotu aynı CNN'i dondurup en fazla beş nedensel epoch'un özelliklerini tek yönlü LSTM ile birleştirir. Streamlit planlanan çalışmadır.
 
 ## Proje klasör yapısı
 
@@ -39,10 +39,16 @@ Uygulanan model, 100 Hz Fpz–Cz kanalından bir epoch alan 6.245 parametreli 1D
 - [04](reports/ASAMA_04_RAPORU.md) pilot CNN.
 - [05](reports/ASAMA_05_RAPORU.md) nihai ayrımda üç CNN koşulunun karşılaştırılması.
 - [05.1](reports/ASAMA_05_1_RAPORU.md) eşit adım bütçesiyle altı CNN koşusu ve üç seed üzerinden karşılaştırma.
+- [06](reports/ASAMA_06_PILOT_RAPORU.md) E02 ile tek seed, 2.000 adım ve beş epoch bağlamlı CNN–LSTM pilotu.
+- [06.1](reports/ASAMA_06_1_RAPORU.md) bağlam ablasyonu, kısmi fine-tuning ve sıfırdan eğitim pilotları.
+- [06.2](reports/ASAMA_06_2_RAPORU.md) tek seed genişletilmiş eğitim ve checkpoint seçimi.
+- [06.3](reports/ASAMA_06_3_RAPORU.md) E04-B ve E06 üç seed doğrulaması.
 
 ## Güncel proje durumu
 
 Altı Aşama 05.1 koşusu tamamlandı. Son koşu E02_s20261212, 11 Aralık 2026 saat 17.22.58'de tamamlandı. Bu koşunun en iyi doğrulama Macro-F1 değeri 0,7087, son adım değeri 0,7020.
+
+Aşama 06.3 tamamlandı. **E06** sonraki iyileştirme deneylerinin temel modeli, **E04-B** düşük maliyetli karşılaştırma modeli. Ağırlık yolları ve 06.4–09 yol haritası [proje devir rehberinde](docs/PROJE_DEVIR_REHBERI.md).
 
 ## Gerçek deney sonuçları
 
@@ -51,14 +57,16 @@ Altı Aşama 05.1 koşusu tamamlandı. Son koşu E02_s20261212, 11 Aralık 2026 
 - Aşama 05 E02 (eğitimde Wake kırpma) accuracy 0,8924, Macro-F1 0,7053 ve N1 F1 0,3582.
 - Aşama 05 E03 (sınıf ağırlıkları) accuracy 0,8235, Macro-F1 0,6839 ve N1 recall 0,6642.
 - Aşama 05.1 en iyi ağırlıkların doğrulama Macro-F1 ortalaması ve örneklem standart sapması E01 için 0,6932 ± 0,0050, E02 için 0,7055 ± 0,0029 (üç seed). E01_s20261212'nin 1.557,35 dakikalık duvar süresi eğitim kesintisini içerdiği için süre karşılaştırmasından çıkarıldı.
+- Aşama 06 tek seed pilotunda aynı 65.082 doğrulama hedefinde Macro-F1 0,7493, N1 F1 0,4396 ve REM F1 0,7522 ölçüldü. Pilot, doğrulamada seçilmiş E02 CNN ağırlığından başlatıldı.
+- Aşama 06.3'te E06 ortalama Macro-F1 **0,7681 ± 0,0080**, E04-B **0,7617 ± 0,0041**. E06'nın en iyi koşusu seed 20261212 ile **0,7743**.
 
 ## Projenin sınırlılıkları
 
-Bu skorlar doğrulama kümesine aittir. Ayrılmış 12 kişilik test kümesinde sonuç raporlanmadı. Pilot ve nihai doğrulama farklı katılımcıları içerir. Model tek kanal ve tek epoch kullanır. N1 performansı sınıf dengesizliğine duyarlıdır.
+Bu skorlar doğrulama kümesine aittir. Ayrılmış 12 kişilik test kümesinde sonuç raporlanmadı. Pilot ve nihai doğrulama farklı katılımcıları içerir. CNN–LSTM tek EEG kanalı ve en fazla beş nedensel epoch kullanır. N1 performansı sınıf dengesizliğine duyarlıdır.
 
 ## Kurulum ve çalıştırma
 
-Windows x64 ve Python 3.12 ile proje kökünde `./scripts/setup.ps1` çalıştırın. Ardından `./.venv-repro/Scripts/python.exe scripts/verify_model.py` ile yayımlanan E02 ağırlığından CPU çıkarımını doğrulayın. [Kurulum rehberi](docs/KURULUM_REHBERI.md) veri hazırlama, notebook, test ve eğitim komutlarını içerir.
+Windows x64 ve Python 3.12 ile proje kökünde `./scripts/setup.ps1` çalıştırın. Ardından `./.venv-repro/Scripts/python.exe scripts/verify_stage06_3.py` ile altı CNN–LSTM koşusunun ağırlıklarını doğrulayın. [Kurulum rehberi](docs/KURULUM_REHBERI.md) veri hazırlama, notebook, test ve eğitim komutlarını içerir.
 
 ## Ekip üyelerinin GitHub üzerinden çalışma yöntemi
 
