@@ -47,12 +47,13 @@ Temel model, 100 Hz Fpz–Cz kanalından bir epoch alan 6.245 parametreli 1D-CNN
 - [06.5](reports/ASAMA_06_5_RAPORU.md) Tek ve çift EEG kanalı.
 - [06.6](reports/ASAMA_06_6_RAPORU.md) 150 ve 300 saniye bağlam.
 - [06.7-A](reports/ASAMA_06_7A_RAPORU.md) Sınıf ağırlıklandırması.
+- [06.7-B](reports/ASAMA_06_7B_RAPORU.md) Focal Loss ve CE karşılaştırması · [Notebook](notebooks/06_7b_focal_loss.ipynb)
 
 ## Güncel proje durumu
 
-**06.7-A tamamlandı. Sırada 06.7-B (Focal Loss) var.** Korunan E06 adayı tek EEG kanalı (Fpz–Cz) ve beş nedensel bölüm kullanıyor. Üç seed için ortalama doğrulama Macro-F1 **0,772628 ± 0,003668** (örneklem standart sapması). Bağımsız test yapılmadı.
+**06.7-B tamamlandı. Sıradaki adım Aşama 07.** Korunan E06 adayı tek EEG kanalı (Fpz–Cz) ve beş nedensel bölüm kullanıyor. Üç seed için ortalama doğrulama Macro-F1 **0,772628 ± 0,003668** (örneklem standart sapması). Nihai model seçilmedi ve bağımsız test yapılmadı.
 
-[Aday kaydı](experiments/cnn_lstm_stage06_7a/candidate.json) · [Ağırlıklar ve yol haritası](docs/PROJE_DEVIR_REHBERI.md)
+[Aday kaydı](experiments/cnn_lstm_stage06_7b/candidate.json) · [Ağırlıklar ve yol haritası](docs/PROJE_DEVIR_REHBERI.md)
 
 ## Gerçek deney sonuçları
 

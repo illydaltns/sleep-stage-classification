@@ -2,9 +2,9 @@
 
 ## Başlangıç noktası
 
-**06.7-A tamamlandı. Sırada 06.7-B (Focal Loss) var.** Korunan E06 adayı tek EEG kanalı (Fpz–Cz) ve beş nedensel bölüm kullanıyor. Üç seed için ortalama doğrulama Macro-F1 **0,772628 ± 0,003668** (örneklem standart sapması). Bağımsız test yapılmadı.
+**06.7-B tamamlandı. Sıradaki adım Aşama 07.** Korunan E06 adayı tek EEG kanalı (Fpz–Cz) ve beş nedensel bölüm kullanıyor. Üç seed için ortalama doğrulama Macro-F1 **0,772628 ± 0,003668** (örneklem standart sapması). Nihai model seçilmedi ve bağımsız test yapılmadı.
 
-[06.7-A aday kaydı](../experiments/cnn_lstm_stage06_7a/candidate.json) 06.6 c5 ağırlıklarını koruyor. 20261212 için ilk ek epoch, Macro-F1 değerini 0,774325’ten 0,776845’e çıkardı. Diğer iki seed başlangıç ağırlıklarını korudu.
+[06.7-B aday kaydı](../experiments/cnn_lstm_stage06_7b/candidate.json) 06.6 c5 ağırlıklarını koruyor. 20261212 için ilk ek epoch, Macro-F1 değerini 0,774325’ten 0,776845’e çıkardı. Diğer iki seed başlangıç ağırlıklarını korudu.
 
 | Seed | Toplam epoch | Doğrulama Macro-F1 | Ağırlık |
 | --- | ---: | ---: | --- |
@@ -12,7 +12,7 @@
 | 20261211 | 8 | 0,770181 | [best.pt](../experiments/cnn_lstm_stage06_6/E06_c5_s20261211/best.pt) |
 | 20261212 | 6 | 0,776845 | [best.pt](../experiments/cnn_lstm_stage06_6/E06_c5_s20261212/best.pt) |
 
-SHA-256 değerlerini aday kaydındaki `sha256` alanıyla karşılaştırmak için depo kökünde PowerShell ile `Get-FileHash experiments/cnn_lstm_stage06_6/E06_c5_s*/best.pt -Algorithm SHA256` çalıştırın. 06.4–06.7-A için en iyi ve son ağırlıklar depoda, devam dosyaları ve örnek bazlı tahminler yerel arşivdedir.
+SHA-256 değerlerini aday kaydındaki `sha256` alanıyla karşılaştırmak için depo kökünde PowerShell ile `Get-FileHash experiments/cnn_lstm_stage06_6/E06_c5_s*/best.pt -Algorithm SHA256` çalıştırın. 06.4–06.7-B için en iyi ve son ağırlıklar depoda, devam dosyaları ve örnek bazlı tahminler yerel arşivdedir.
 
 ## 06.3 başlangıç karşılaştırması
 
@@ -36,10 +36,15 @@ E06'nın en iyi tek koşusu seed 20261212 ile 0,7743 Macro-F1. Puanlar ortak 65.
 | 06.1 | [1 ve 5 epoch ablatif karşılaştırması, kısmi fine-tuning, sıfırdan eğitim pilotu](../reports/ASAMA_06_1_RAPORU.md) |
 | 06.2 | [Tek seed, beş epoch üst sınırı ve checkpoint seçimi](../reports/ASAMA_06_2_RAPORU.md) |
 | 06.3 | [E04-B ve E06'nın üç seed doğrulaması](../reports/ASAMA_06_3_RAPORU.md) |
-| 06.4 | [Sabit öğrenme oranı ve scheduler](../reports/ASAMA_06_4_RAPORU.md) · [Notebook](../notebooks\06_4_scheduler.ipynb) · [Config](../configs/cnn_lstm_stage06_4.json) · [Özet](../experiments/cnn_lstm_stage06_4/summary.csv) |
-| 06.5 | [Tek ve çift EEG kanalı](../reports/ASAMA_06_5_RAPORU.md) · [Notebook](../notebooks\06_5_channels.ipynb) · [Config](../configs/cnn_lstm_stage06_5.json) · [Özet](../experiments/cnn_lstm_stage06_5/summary.csv) |
-| 06.6 | [150 ve 300 saniye bağlam](../reports/ASAMA_06_6_RAPORU.md) · [Notebook](../notebooks\06_6_context.ipynb) · [Config](../configs/cnn_lstm_stage06_6.json) · [Özet](../experiments/cnn_lstm_stage06_6/summary.csv) |
-| 06.7-A | [Sınıf ağırlıklandırması](../reports/ASAMA_06_7A_RAPORU.md) · [Notebook](../notebooks\06_7a_class_weight.ipynb) · [Config](../configs/cnn_lstm_stage06_7a.json) · [Özet](../experiments/cnn_lstm_stage06_7a/summary.csv) |
+| 06.4 | [Sabit öğrenme oranı ve scheduler](../reports/ASAMA_06_4_RAPORU.md) · [Notebook](../notebooks/06_4_scheduler.ipynb) · [Config](../configs/cnn_lstm_stage06_4.json) · [Özet](../experiments/cnn_lstm_stage06_4/summary.csv) |
+| 06.5 | [Tek ve çift EEG kanalı](../reports/ASAMA_06_5_RAPORU.md) · [Notebook](../notebooks/06_5_channels.ipynb) · [Config](../configs/cnn_lstm_stage06_5.json) · [Özet](../experiments/cnn_lstm_stage06_5/summary.csv) |
+| 06.6 | [150 ve 300 saniye bağlam](../reports/ASAMA_06_6_RAPORU.md) · [Notebook](../notebooks/06_6_context.ipynb) · [Config](../configs/cnn_lstm_stage06_6.json) · [Özet](../experiments/cnn_lstm_stage06_6/summary.csv) |
+| 06.7-A | [Sınıf ağırlıklandırması](../reports/ASAMA_06_7A_RAPORU.md) · [Notebook](../notebooks/06_7a_class_weight.ipynb) · [Config](../configs/cnn_lstm_stage06_7a.json) · [Özet](../experiments/cnn_lstm_stage06_7a/summary.csv) |
+| 06.7-B | [Focal Loss ve CE](../reports/ASAMA_06_7B_RAPORU.md) · [Notebook](../notebooks/06_7b_focal_loss.ipynb) · [Config](../configs/cnn_lstm_stage06_7b.json) · [Özet](../experiments/cnn_lstm_stage06_7b/summary.csv) |
+
+### 06.7-B sonuçlarını klonda kontrol etme
+
+Kurulumdan sonra notebook hücrelerini sırayla çalıştırın. Ham veri gerekmez. Notebook, üç kaynak ile altı koşunun best ve last dosyalarının SHA-256 değerlerini kontrol eder. [Karar kaydı](../experiments/cnn_lstm_stage06_7b/decision.json) yalnız doğrulama kararını gösterir. Altı koşuda da ek epoch 0 seçildi. Yeniden eğitim veya bağımsız değerlendirme gerekmez.
 
 ## Kurulum ve kontrol
 
@@ -65,15 +70,14 @@ cd sleep-stage-classification
 
 [Seçim kaydı](../configs/cnn_lstm_stage06_3_selection.json) en iyi ve son yolları, konfigürasyonları, değerlendirme dosyalarını ve bütünlük özetlerini saklar. 20261210 için 06.2 ağırlıkları yeniden kullanıldı. [Koşu tablosu](../experiments/cnn_lstm_stage06_3/runs.csv) seed, adım ve maliyet bilgilerini içerir. Yeni deneyler için farklı çıktı dizini ve model adı kullanın. Optimizer ve RNG içeren devam dosyaları ile epoch başına doğrulama tahminleri yerel arşivde saklanır. E04-B ve E06 yayımlanan çıkarım ağırlıklarından yeni optimizer ile başlangıç yapılabilir. Birebir devam için aynı koşuya ait yerel devam dosyası gerekir.
 
-## 06.7-B–09 yol haritası
+## 07–09 yol haritası
 
 Yeni deneylerde ortak seed'leri (20261210–20261212), E02 hedeflerini, 65.082 doğrulama örneğini ve birincil Macro-F1 ölçütünü koruyun. N1 precision, recall ve F1 ile N3/REM performansını, eşleştirilmiş katılımcı farklarını ve hesap maliyetini ayrıca raporlayın.
 
 | Aşama | Kontrollü deney ve çıkış ölçütü |
 | --- | --- |
-| 06.7-B | **Focal Loss.** Aynı ağırlıksız çapraz entropi kontrolüne karşı önce `gamma=2` ve üniform alpha. Class Weight kapalı. `gamma=0` ile çapraz entropi eşdeğerliğini sınayın. |
 | 07 | **Nihai model ve bağımsız değerlendirme.** Konfigürasyon, checkpoint, ön işleme ve karar ölçütlerini doğrulamada kilitleyin. Ayrılmış test kümesine ancak onay ve protokol kilidinden sonra tek nihai değerlendirme için geçin. |
 | 08 | **Streamlit entegrasyonu.** Seçilen çıkarım hattını kanal sırası, normalizasyon ve eksik bağlam kontrolleriyle bağlayın. Model çıktısını model sürümü ve geçerli bağlamla gösterin. |
 | 09 | **Sürüm ve devir.** Model kartını, veri atfını, bağımlılıkları, test raporunu ve doğrulanmış ağırlık özetlerini paketleyin. Temiz klonda CPU çıkarımı ve notebook görüntülemeyi doğrulayın. |
 
-06.7-B henüz başlamadı. Nihai seçim ve bağımsız test Aşama 07’ye aittir.
+Aşama 07, ekip arkadaşına devredildi. Nihai seçim ve bağımsız test bu aşamanın kapsamındadır.
