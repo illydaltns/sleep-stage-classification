@@ -220,6 +220,46 @@ def preprocessing():
           ("2 · Kalite kapısı", "sabit / kırpılmış sinyal,<br>kayıt dışı bölümler işaretlenir", "amber"),
           ("3 · Normalizasyon", "ortalama ve std <b>yalnız eğitim</b><br>kişilerinden; diğer kümelere aynen", "green"),
           ("4 · Nedensel bağlam", "hedef + aynı gecenin <b>önceki 4</b><br>bölümü (150 sn); gelecek yok", "sky")])
+    corr = read_csv("reports/data_preparation/feature_correlation.csv").set_index("feature")
+    tr = {"log_delta": "log güç delta", "log_theta": "log güç theta", "log_alpha": "log güç alfa",
+          "log_sigma": "log güç sigma", "log_beta": "log güç beta", "log_gamma": "log güç gama",
+          "rel_delta": "oransal delta", "rel_theta": "oransal theta", "rel_alpha": "oransal alfa",
+          "rel_sigma": "oransal sigma", "rel_beta": "oransal beta", "rel_gamma": "oransal gama",
+          "log_var": "log varyans", "hjorth_mobility": "Hjorth hareketlilik", "hjorth_complexity": "Hjorth karmaşıklık",
+          "line_length": "çizgi uzunluğu", "amp_p95": "genlik (95. yüzdelik)", "peak_freq": "tepe frekansı",
+          "log_delta_beta": "log delta/beta", "log_theta_alpha": "log theta/alfa"}
+    order = [tr[f] for f in corr.index]
+    long = pd.DataFrame([{"a": tr[i], "b": tr[j], "r": corr.loc[i, j]} for i in corr.index for j in corr.columns])
+    base = alt.Chart(long).encode(
+        x=alt.X("b:N", sort=order, title=None, axis=alt.Axis(labelAngle=-45, labelFontSize=14, labelLimit=200, labelOverlap=False)),
+        y=alt.Y("a:N", sort=order, title=None, axis=alt.Axis(labelFontSize=14, labelLimit=200, labelOverlap=False)))
+    rect = base.mark_rect(stroke="#FFFFFF", strokeWidth=1).encode(
+        color=alt.Color("r:Q", scale=alt.Scale(domain=[-1, 0, 1], range=["#F7A1C4", "#FFFFFF", "#7BD389"]),
+                        legend=alt.Legend(title="r", orient="right")),
+        tooltip=[alt.Tooltip("a:N", title="özellik"), alt.Tooltip("b:N", title="özellik"),
+                 alt.Tooltip("r:Q", format="+.2f", title="korelasyon")])
+    txt = base.mark_text(fontSize=11, color="#000000").encode(text=alt.Text("r:Q", format=".1f"))
+    st.subheader("Özellikler arası korelasyon matrisi")
+    c1, c2 = st.columns([3, 2])
+    with c1:
+        st.altair_chart(chart((rect + txt).properties(width=640), 640))
+    with c2:
+        st.markdown("""
+**Ne gösteriyor?** Klasik modelde kullandığımız 20 elle çıkarılmış EEG özelliğinin (bant güçleri, Hjorth
+parametreleri, genlik istatistikleri) birbiriyle **Pearson korelasyonu**. Köşegen 1: her özellik kendisiyle
+tam ilişkili. Yeşil aynı yönde, pembe ters yönde ilişki.
+
+**Ne görüyoruz?**
+- Pek çok özellik **aynı bilgiyi tekrar ediyor**: genlik ile log varyans r = 0,94, beta ile gama gücü 0,89,
+  oransal delta ile delta/beta oranı 0,88.
+- Oransal delta, oransal beta ve gama ile güçlü **ters** ilişkili (−0,82, −0,69): bir bandın payı artınca diğerleri azalır.
+
+**Neden önemli?** Elle seçilen özellikler birbirini tekrarlıyor ve sinyalin yalnız bir özetini veriyor.
+CNN ise özellikleri ham EEG'den kendisi öğreniyor; bu fark klasik modele karşı kazancımızı açıklıyor
+(Macro-F1 0,650 → 0,768, bölüm 9).
+""")
+        st.caption("Hesap: eğitim kişilerinin Wake30 bölümleri (133.309 bölüm); doğrulama ve test kişileri kullanılmadı. "
+                   "Kaynak: scripts/feature_correlation.py → reports/data_preparation/feature_correlation.csv")
     c1, c2 = st.columns(2)
     with c1:
         st.markdown("""
@@ -1077,38 +1117,53 @@ def conclusion():
     st.success("Teşekkürler · Sorular?")
 
 
-SECTIONS = [("1 · Problem ve amaç", problem), ("2 · Veri seti", dataset),
-            ("3 · Ön işleme ve ayrım", preprocessing), ("4 · Model mimarisi", architecture),
-            ("5 · Eğitim ve erken durdurma", training), ("6 · Deneyler ve elenenler", experiments),
-            ("7 · Deney ayrıntıları", details), ("8 · Nihai model ve test", final_test),
-            ("9 · Ek deneyler", extra), ("10 · Açıklanabilirlik (SHAP)", explainability),
-            ("11 · Tekrarlanabilirlik", reproducibility), ("12 · Canlı demo", demo), ("13 · Sonuç", conclusion)]
-names = [n for n, _ in SECTIONS]
-st.session_state.setdefault("section", names[0])
+SECTIONS = [("Problem ve amaç", problem), ("Veri seti", dataset), ("Ön işleme ve ayrım", preprocessing),
+            ("Model mimarisi", architecture), ("Eğitim ve erken durdurma", training),
+            ("Deneyler ve elenenler", experiments), ("Deney ayrıntıları", details), ("Nihai model ve test", final_test),
+            ("Ek deneyler", extra), ("Açıklanabilirlik (SHAP)", explainability), ("Tekrarlanabilirlik", reproducibility),
+            ("Canlı demo", demo), ("Sonuç ve gelecek", conclusion)]
+GROUPS = [("GİRİŞ VE VERİ", range(0, 3)), ("YAPAY SİNİR AĞI VE EĞİTİM", range(3, 5)),
+          ("DENEYLER VE DEĞERLENDİRME", range(5, 9)), ("AÇIKLANABİLİRLİK VE UYGULAMA", range(9, 13))]
+names = [f"{k + 1:02d} {n}" for k, (n, _) in enumerate(SECTIONS)]
+st.session_state.setdefault("page", 0)
 
 
-def move(step):
-    k = names.index(st.session_state.section) + step
-    st.session_state.section = names[max(0, min(len(names) - 1, k))]
+def go(k):
+    st.session_state.page = max(0, min(len(names) - 1, k))
 
 
+current = st.session_state.page
 with st.sidebar:
     st.markdown("## 🌙 Sunum")
-    st.radio("Bölüm", names, key="section", label_visibility="collapsed")
-    st.caption("Ana akış: 1–8 · Destekleyici analizler: 9–11 · Demo ve kapanış: 12–13")
-current = names.index(st.session_state.section)
+    st.markdown(f"""<style>
+section[data-testid="stSidebar"] [class*="st-key-nav"] button {{ justify-content: flex-start; padding: 5px 12px;
+    border-radius: 8px; min-height: 0; width: 100%; }}
+section[data-testid="stSidebar"] [class*="st-key-nav"] button > div {{ width: 100%; justify-content: flex-start !important; }}
+section[data-testid="stSidebar"] [class*="st-key-nav"] button [data-testid="stMarkdownContainer"] {{ width: 100%; }}
+section[data-testid="stSidebar"] [class*="st-key-nav"] button p {{ font-size: 19px !important; color: #000000;
+    text-align: left !important; }}
+section[data-testid="stSidebar"] [class*="st-key-nav"] button:hover {{ background: #FFF4E8; }}
+section[data-testid="stSidebar"] .st-key-nav{current} button {{ background: #EAF6FE; }}
+section[data-testid="stSidebar"] .st-key-nav{current} button p {{ font-weight: 700; }}
+section[data-testid="stSidebar"] [data-testid="stVerticalBlock"] {{ gap: 0.1rem; }}
+.navhead {{ font-size: 15px; font-weight: 700; letter-spacing: 0.08em; color: #555555; margin: 16px 0 4px 12px; }}
+</style>""", unsafe_allow_html=True)
+    for title, members in GROUPS:
+        st.markdown(f'<div class="navhead">{title}</div>', unsafe_allow_html=True)
+        for k in members:
+            st.button(names[k], key=f"nav{k}", type="tertiary", on_click=go, args=(k,), use_container_width=True)
 st.markdown(f'<div class="crumb">Bölüm {current + 1} / {len(names)}</div>', unsafe_allow_html=True)
 SECTIONS[current][1]()
 st.markdown("---")
 p, mid, n = st.columns([2, 3, 2])
 p.button("◀ " + (names[current - 1] if current else "Önceki"), use_container_width=True, disabled=current == 0,
-         on_click=move, args=(-1,))
+         on_click=go, args=(current - 1,))
 mid.markdown(f'<div class="crumb" style="text-align:center;margin-top:8px">{current + 1} / {len(names)}</div>',
              unsafe_allow_html=True)
 n.button((names[current + 1] if current < len(names) - 1 else "Sonraki") + " ▶", use_container_width=True,
-         disabled=current == len(names) - 1, on_click=move, args=(1,))
-if st.session_state.get("_shown_section") != st.session_state.section:
-    st.session_state._shown_section = st.session_state.section
+         disabled=current == len(names) - 1, on_click=go, args=(current + 1,))
+if st.session_state.get("_shown_section") != current:
+    st.session_state._shown_section = current
     import streamlit.components.v1 as components
     components.html(
         "<script>/* " + str(current) + " */ const d = window.parent.document;"

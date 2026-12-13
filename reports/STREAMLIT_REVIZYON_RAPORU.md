@@ -15,9 +15,11 @@ Tarih: 2026-12-13 · Dosya: `app/streamlit_app.py`
 
 | Bölüm | Değişiklik |
 |---|---|
+| Kenar çubuğu | Bölümler dört başlık altında gruplandı: Giriş ve veri (01–03), Yapay sinir ağı ve eğitim (04–05), Deneyler ve değerlendirme (06–09), Açıklanabilirlik ve uygulama (10–13). Seçili bölüm açık mavi zeminle gösteriliyor. |
 | Tümü | Başlığın altına "ne yaptık, neden, sonuç" özetini veren tek paragraflık giriş eklendi. Sayfanın üstüne "Bölüm k / 13" göstergesi eklendi. Alttaki düğmeler artık önceki ve sonraki bölümün adını gösteriyor. Kenar çubuğuna akış notu eklendi: ana akış 1–8, destekleyici analizler 9–11, demo ve kapanış 12–13. |
 | 1 · Problem | "Sunumun akışı" şeması eklendi: Veri → Model → Deneyler → Test → Demo. |
 | 3 · Ön işleme | Açılır paneldeki bilgi görünür hale getirildi. Dört adım şema olarak gösteriliyor; kümelerin rolü ve "neden böyle?" iki sütunda. |
+| 3 · Ön işleme (ek) | Klasik modelin 20 elle çıkarılmış özelliği için korelasyon matrisi eklendi (köşegen 1). Hesap yalnız eğitim kişilerinin Wake30 bölümleriyle yapıldı (133.309 bölüm): `scripts/feature_correlation.py` → `reports/data_preparation/feature_correlation.csv`. |
 | 4 · Mimari | EEG girdisinden 5 sınıflı çıktıya kadar bütünleşik bir şema eklendi. Her blokta tensör boyutu yazıyor. Katman tablosu eklendi: Conv1D, BatchNorm, ReLU, MaxPool, özellik vektörü, LSTM, Dropout, Linear + Softmax; her biri için çıkış boyutu, parametre sayısı ve görevi. |
 | 5 · Eğitim | Eğitim adımı şeması eklendi: ileri yayılım → kayıp → geri yayılım → gradyan kırpma → AdamW. Mevcut Macro-F1 eğrisinin yanına doğrulama kaybı eğrisi eklendi. "Her deney 3 seed" ifadesi "ana deneyler (Aşama 05–06.7) 3 seed" olarak düzeltildi, çünkü ek deneylerde tek seed kullanıldı. |
 | 6 · Deneyler | Tabloya her deneyin araştırma sorusu eklendi. |
