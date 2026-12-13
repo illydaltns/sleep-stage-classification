@@ -371,6 +371,21 @@ Test kümesi **12 yeni kişi, 24 gece, {res['test_counts']['epochs']:,} bölüm*
                                                                        strokeDash=[8, 5]).encode(x="x:Q")
     st.subheader("Kişi bazında test skoru (kesikli çizgi: tüm test)")
     st.altair_chart(chart(bars + rule, 420))
+    st.subheader("Literatürle karşılaştırma (Sleep-EDF, tek EEG kanalı)")
+    lit = pd.DataFrame([
+        ["DeepSleepNet (2017)", "SC39, 20 kat", "Fpz–Cz", "≈ 21 M", "%82,0", "0,769", "0,76"],
+        ["U-Time (2019)", "SC153, 10 kat", "Fpz–Cz", "tam evrişimli U-Net", "—", "0,76", "—"],
+        ["IITNet (2020)", "SC39, kişi bazlı ÇD", "Fpz–Cz", "ResNet-50 + LSTM", "%83,9", "0,776", "0,78"],
+        ["RefineSleepNet (2026)", "SC153, 10 kat", "Fpz–Cz + EOG", "U-Net ×2", "%83,5", "0,781", "—"],
+        ["**Bizim model**", "SC153, 12 kişilik tek test", "Fpz–Cz", "**15.605**", "%90,0*", "**0,737**", "0,80*"],
+    ], columns=["Çalışma", "Veri / değerlendirme", "Kanal", "Parametre", "Doğruluk", "Macro-F1", "Kappa"])
+    st.table(lit.set_index("Çalışma"))
+    st.markdown("""
+- Macro-F1'imiz yayınlanmış modellerin **≈ 0,03–0,04 altında**; buna karşılık model **binlerce kat küçük**,
+  yalnız **geçmiş 5 bölüme** bakıyor (çift yönlü değil, gerçek zamanlı çalışabilir) ve dizüstü CPU'da eğitildi.
+- \* Doğruluk ve kappa doğrudan karşılaştırılamaz: biz tüm geçerli kaydı test ettik (uyanıklık çok), çalışmaların çoğu
+  uykunun ±30 dk çevresini kırpıyor. Kat düzenleri de farklı; sayılar yazarların kendi protokollerine aittir.
+""")
 
 
 def sleep_report(stages):
