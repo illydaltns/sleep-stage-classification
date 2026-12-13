@@ -2,7 +2,7 @@
 
 ## Başlangıç noktası
 
-**Aşama 07 tamamlandı. Sıradaki adım Aşama 08 (Streamlit).** Nihai model E06 c5, seed 20261212 ([best.pt](../experiments/cnn_lstm_stage06_6/E06_c5_s20261212/best.pt)). Tek seferlik bağımsız testte Macro-F1 **0,7374**, accuracy 0,8995, κ 0,7993; üç seed test ortalaması 0,7344 ± 0,0034. Ayrıntılar [Aşama 07 raporunda](../reports/ASAMA_07_RAPORU.md).
+**Proje tamamlandı (Aşama 01–09).** [Proje raporu](../reports/PROJE_RAPORU.md) · [Model kartı](MODEL_KARTI.md) · Sunum: `streamlit run app/streamlit_app.py`. Nihai model E06 c5, seed 20261212 ([best.pt](../experiments/cnn_lstm_stage06_6/E06_c5_s20261212/best.pt)). Tek seferlik bağımsız testte Macro-F1 **0,7374**, accuracy 0,8995, κ 0,7993; üç seed test ortalaması 0,7344 ± 0,0034. Ayrıntılar [Aşama 07 raporunda](../reports/ASAMA_07_RAPORU.md).
 
 [06.7-B aday kaydı](../experiments/cnn_lstm_stage06_7b/candidate.json) 06.6 c5 ağırlıklarını koruyor. 20261212 için ilk ek epoch, Macro-F1 değerini 0,774325’ten 0,776845’e çıkardı. Diğer iki seed başlangıç ağırlıklarını korudu.
 
@@ -81,4 +81,4 @@ Yeni deneylerde ortak seed'leri (20261210–20261212), E02 hedeflerini, 65.082 d
 | 08 | **Streamlit entegrasyonu.** Seçilen çıkarım hattını kanal sırası, normalizasyon ve eksik bağlam kontrolleriyle bağlayın. Model çıktısını model sürümü ve geçerli bağlamla gösterin. |
 | 09 | **Sürüm ve devir.** Model kartını, veri atfını, bağımlılıkları, test raporunu ve doğrulanmış ağırlık özetlerini paketleyin. Temiz klonda CPU çıkarımı ve notebook görüntülemeyi doğrulayın. |
 
-Aşama 07 tamamlandı (nihai seçim ve tek seferlik bağımsız test). Sırada 08 ve 09 var.
+Aşama 07 (nihai seçim ve tek seferlik bağımsız test), 08 (Streamlit sunumu ve canlı demo) ve 09 (proje raporu, model kartı) tamamlandı. Test kümesi kullanıldığı için yeni model kararları artık bu test sonucuna bakılarak verilmemelidir.

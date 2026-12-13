@@ -48,11 +48,13 @@ Temel model, 100 Hz Fpz–Cz kanalından bir epoch alan 6.245 parametreli 1D-CNN
 - [06.6](reports/ASAMA_06_6_RAPORU.md) 150 ve 300 saniye bağlam.
 - [06.7-A](reports/ASAMA_06_7A_RAPORU.md) Sınıf ağırlıklandırması.
 - [07](reports/ASAMA_07_RAPORU.md) Nihai model ve bağımsız test.
+- 08 Streamlit sunumu ve canlı demo ([app/streamlit_app.py](app/streamlit_app.py)).
+- 09 [Proje raporu](reports/PROJE_RAPORU.md) ve [model kartı](docs/MODEL_KARTI.md).
 - [06.7-B](reports/ASAMA_06_7B_RAPORU.md) Focal Loss ve CE karşılaştırması · [Notebook](notebooks/06_7b_focal_loss.ipynb)
 
 ## Güncel proje durumu
 
-**Aşama 07 tamamlandı. Sıradaki adım Aşama 08 (Streamlit).** Nihai model E06 c5, seed 20261212 ([best.pt](experiments/cnn_lstm_stage06_6/E06_c5_s20261212/best.pt)). Tek seferlik bağımsız testte Macro-F1 **0,7374**, accuracy 0,8995, κ 0,7993; üç seed test ortalaması 0,7344 ± 0,0034. Ayrıntılar [Aşama 07 raporunda](reports/ASAMA_07_RAPORU.md).
+**Proje tamamlandı (Aşama 01–09).** Özet: [Proje raporu](reports/PROJE_RAPORU.md) · [Model kartı](docs/MODEL_KARTI.md). Sunum ve canlı demo: `streamlit run app/streamlit_app.py`. Nihai model E06 c5, seed 20261212 ([best.pt](experiments/cnn_lstm_stage06_6/E06_c5_s20261212/best.pt)). Tek seferlik bağımsız testte Macro-F1 **0,7374**, accuracy 0,8995, κ 0,7993; üç seed test ortalaması 0,7344 ± 0,0034. Ayrıntılar [Aşama 07 raporunda](reports/ASAMA_07_RAPORU.md).
 
 [Aday kaydı](experiments/cnn_lstm_stage06_7b/candidate.json) · [Ağırlıklar ve yol haritası](docs/PROJE_DEVIR_REHBERI.md)
 
@@ -65,14 +67,16 @@ Temel model, 100 Hz Fpz–Cz kanalından bir epoch alan 6.245 parametreli 1D-CNN
 - Aşama 05.1 en iyi ağırlıkların doğrulama Macro-F1 ortalaması ve örneklem standart sapması E01 için 0,6932 ± 0,0050, E02 için 0,7055 ± 0,0029 (üç seed). E01_s20261212'nin 1.557,35 dakikalık duvar süresi eğitim kesintisini içerdiği için süre karşılaştırmasından çıkarıldı.
 - Aşama 06 tek seed pilotunda aynı 65.082 doğrulama hedefinde Macro-F1 0,7493, N1 F1 0,4396 ve REM F1 0,7522 ölçüldü. Pilot, doğrulamada seçilmiş E02 CNN ağırlığından başlatıldı.
 - Aşama 06.3'te E06 ortalama Macro-F1 **0,7681 ± 0,0080**, E04-B **0,7617 ± 0,0041**. E06'nın en iyi koşusu seed 20261212 ile **0,7743**.
+- Aşama 06.4–06.7-B'de ek eğitim, LR zamanlayıcı, ikinci kanal, 10 bölüm bağlam, sınıf ağırlığı ve Focal Loss denendi; hiçbiri E06 c5 adayını (0,7726 ± 0,0037) geçemedi.
+- **Aşama 07 bağımsız test (12 kişi, tek seferlik):** nihai model Macro-F1 **0,7374**, accuracy 0,8995, κ 0,7993; üç seed 0,7344 ± 0,0034.
 
 ## Projenin sınırlılıkları
 
-Bu skorlar doğrulama kümesine aittir. Ayrılmış 12 kişilik test kümesinde sonuç raporlanmadı. Pilot ve nihai doğrulama farklı katılımcıları içerir. CNN–LSTM tek EEG kanalı ve en fazla beş nedensel epoch kullanır. N1 performansı sınıf dengesizliğine duyarlıdır.
+Test kümesi yalnız 12 kişidir ve kişi bazında Macro-F1 0,54–0,83 arasında değişir. Model yalnız sağlıklı bireylerin Sleep Cassette kayıtlarıyla eğitildi; klinik kullanım için değildir. CNN–LSTM tek EEG kanalı ve en fazla beş nedensel epoch kullanır. N1 performansı sınıf dengesizliğine duyarlıdır.
 
 ## Kurulum ve çalıştırma
 
-Windows x64 ve Python 3.12 ile proje kökünde `./scripts/setup.ps1` çalıştırın. Ardından `./.venv-repro/Scripts/python.exe scripts/verify_stage06_3.py` ile altı CNN–LSTM koşusunun ağırlıklarını doğrulayın. [Kurulum rehberi](docs/KURULUM_REHBERI.md) veri hazırlama, notebook, test ve eğitim komutlarını içerir.
+Windows x64 ve Python 3.12 ile proje kökünde `./scripts/setup.ps1` çalıştırın. Ardından `./.venv-repro/Scripts/python.exe scripts/verify_stage06_3.py` ile altı CNN–LSTM koşusunun ağırlıklarını doğrulayın. [Kurulum rehberi](docs/KURULUM_REHBERI.md) veri hazırlama, notebook, test ve eğitim komutlarını içerir. Sunumu açmak için `./.venv-repro/Scripts/streamlit.exe run app/streamlit_app.py` çalıştırın; canlı demo `data/processed/eeg.npy` gerektirir, diğer bölümler yalnız depodaki sonuç dosyalarıyla çalışır.
 
 ## Ekip üyelerinin GitHub üzerinden çalışma yöntemi
 
