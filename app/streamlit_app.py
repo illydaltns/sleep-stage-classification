@@ -383,7 +383,7 @@ Test kümesi **12 yeni kişi, 24 gece, {res['test_counts']['epochs']:,} bölüm*
     st.markdown("""
 - Macro-F1'imiz yayınlanmış modellerin **≈ 0,03–0,04 altında**; buna karşılık model **binlerce kat küçük**,
   yalnız **geçmiş 5 bölüme** bakıyor (çift yönlü değil, gerçek zamanlı çalışabilir) ve dizüstü CPU'da eğitildi.
-- \* Doğruluk ve kappa doğrudan karşılaştırılamaz: biz tüm geçerli kaydı test ettik (uyanıklık çok), çalışmaların çoğu
+- \\* Doğruluk ve kappa doğrudan karşılaştırılamaz: biz tüm geçerli kaydı test ettik (uyanıklık çok), çalışmaların çoğu
   uykunun ±30 dk çevresini kırpıyor. Kat düzenleri de farklı; sayılar yazarların kendi protokollerine aittir.
 """)
 
