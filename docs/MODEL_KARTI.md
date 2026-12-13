@@ -29,13 +29,21 @@
 | Küme | Kişi | Bölüm | Macro-F1 | Accuracy | κ |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Doğrulama | 12 | 65.082 | 0,7768 | 0,9132 | 0,8239 |
-| Bağımsız test (tek seferlik) | 12 | 65.377 | **0,7374** | 0,8995 | 0,7993 |
+| Bağımsız test (tek koşu) | 12 | 65.377 | **0,7374** | 0,8995 | 0,7993 |
 
 Test F1 değerleri:
 
 | W | N1 | N2 | N3 | REM |
 | ---: | ---: | ---: | ---: | ---: |
 | 0,983 | 0,472 | 0,811 | 0,710 | 0,712 |
+
+**Seçim ve ikincil sonuçlar.** Bu checkpoint testten önce, kilit dosyasındaki kurala göre seçildi: üç E06 c5 seed'i içinde doğrulama Macro-F1'ı en yüksek olan (`configs/stage07_final.json`). Değerlendirme betiği bu kuralı teste dokunmadan önce denetler. Diğer iki checkpoint, önceden tanımlanan ikincil seed karşılaştırmasında değerlendirildi: üç seed test Macro-F1 0,7344 ± 0,0034.
+
+**Ek deneyler** (bu modeli değiştirmez; ayrıntılar proje raporunun 9–10. bölümlerinde):
+
+- **4 katlı kişi bazlı çapraz doğrulama:** aynı tarifle sıfırdan eğitilen modeller Macro-F1 0,768 ± 0,008 verdi. Orijinal test kişileri bazı katlarda eğitime girdiği için bu sonuç resmi testin yerine geçmez.
+- **Klasik model:** bant gücü + lojistik regresyon aynı katlarda 0,650 verdi.
+- **Frekans bandı SHAP'ı:** bu model 400 doğrulama bölümünde açıklandı. N3 kararları delta bandına, N2 delta ve sigma bandına, REM theta bandına dayanıyor.
 
 ## Kullanım sınırları
 
@@ -46,4 +54,4 @@ Test F1 değerleri:
 
 ## Veri atfı
 
-Kemp B. ve ark., Sleep-EDF Database Expanded v1.0.0, PhysioNet. doi:10.13026/C2X676 (ODC-By 1.0).
+Kemp B. ve ark., Sleep-EDF Database Expanded v1.0.0, PhysioNet. doi:10.13026/C2X676 (ODC-By 1.0). Kamuya açık veri setidir. Tüm kaynaklar: [KAYNAKCA.md](../reports/KAYNAKCA.md).

@@ -10,7 +10,7 @@ W (uyanıklık), N1, N2, N3 (derin uyku) ve REM. Orijinal 3 ve 4 etiketleri N3 a
 
 ## Veri seti
 
-[Sleep-EDF Database Expanded v1.0.0](https://physionet.org/content/sleep-edfx/1.0.0/) içindeki Sleep Cassette alt koleksiyonu 78 katılımcı, 153 gece ve 306 EDF dosyası içerir. Pilot ayrım 16 eğitim ve 4 doğrulama kişisinden oluşur. Nihai ayrım 54 eğitim, 12 doğrulama, 12 test kişisidir. Ayrımlar `data/splits/` altında saklanır. Bu projedeki ayrımlar, veri özetleri ve deney çıktıları Bob Kemp'in PhysioNet'te [ODC Attribution v1.0](https://physionet.org/content/sleep-edfx/view-license/1.0.0/) ile yayımlanan veri setinden üretilmiştir.
+[Sleep-EDF Database Expanded v1.0.0](https://physionet.org/content/sleep-edfx/1.0.0/) (kamuya açık veri seti) içindeki Sleep Cassette alt koleksiyonu 78 katılımcı, 153 gece ve 306 EDF dosyası içerir. Pilot ayrım 16 eğitim ve 4 doğrulama kişisinden oluşur. Nihai ayrım 54 eğitim, 12 doğrulama, 12 test kişisidir. Ayrımlar `data/splits/` altında saklanır. Bu projedeki ayrımlar, veri özetleri ve deney çıktıları Bob Kemp'in PhysioNet'te [ODC Attribution v1.0](https://physionet.org/content/sleep-edfx/view-license/1.0.0/) ile yayımlanan veri setinden üretilmiştir.
 
 ## Kullanılan teknolojiler
 
@@ -18,7 +18,7 @@ Python 3.12, NumPy, pandas, SciPy, MNE, PyTorch CPU, Matplotlib ve JupyterLab.
 
 ## Model mimarileri
 
-Temel model, 100 Hz Fpz–Cz kanalından bir epoch alan 6.245 parametreli 1D-CNN'dir. Aşama 06 pilotu aynı CNN'i dondurup en fazla beş nedensel epoch'un özelliklerini tek yönlü LSTM ile birleştirir. Streamlit planlanan çalışmadır.
+Temel model, 100 Hz Fpz–Cz kanalından bir epoch alan 6.245 parametreli 1D-CNN'dir. Aşama 06 pilotu aynı CNN'i dondurup en fazla beş nedensel epoch'un özelliklerini tek yönlü LSTM ile birleştirir. Nihai model E06 c5 uçtan uca eğitilmiş nedensel CNN–LSTM'dir (15.605 parametre); Streamlit sunumu `app/` altındadır.
 
 ## Proje klasör yapısı
 
@@ -54,7 +54,7 @@ Temel model, 100 Hz Fpz–Cz kanalından bir epoch alan 6.245 parametreli 1D-CNN
 
 ## Güncel proje durumu
 
-**Proje tamamlandı (Aşama 01–09).** Özet: [Proje raporu](reports/PROJE_RAPORU.md) · [Model kartı](docs/MODEL_KARTI.md). Sunum ve canlı demo: `streamlit run app/streamlit_app.py`. Nihai model E06 c5, seed 20261212 ([best.pt](experiments/cnn_lstm_stage06_6/E06_c5_s20261212/best.pt)). Tek seferlik bağımsız testte Macro-F1 **0,7374**, accuracy 0,8995, κ 0,7993; üç seed test ortalaması 0,7344 ± 0,0034. Ayrıntılar [Aşama 07 raporunda](reports/ASAMA_07_RAPORU.md).
+**Proje tamamlandı (Aşama 01–09).** Özet: [Proje raporu](reports/PROJE_RAPORU.md) · [Model kartı](docs/MODEL_KARTI.md). Sunum ve canlı demo: `streamlit run app/streamlit_app.py`. Nihai model E06 c5, seed 20261212 ([best.pt](experiments/cnn_lstm_stage06_6/E06_c5_s20261212/best.pt)); testten önce kilitli kurala göre seçildi. Bağımsız testte Macro-F1 **0,7374**, accuracy 0,8995, κ 0,7993. Önceden tanımlanan ikincil seed karşılaştırması: 0,7344 ± 0,0034. Ek deneyler (modeli değiştirmez): 4 katlı kişi bazlı çapraz doğrulama 0,768 ± 0,008, klasik model 0,650, hiperparametre duyarlılık taraması ve frekans bandı SHAP'ı. [Kaynakça](reports/KAYNAKCA.md). Ayrıntılar [Aşama 07 raporunda](reports/ASAMA_07_RAPORU.md).
 
 [Aday kaydı](experiments/cnn_lstm_stage06_7b/candidate.json) · [Ağırlıklar ve yol haritası](docs/PROJE_DEVIR_REHBERI.md)
 
@@ -68,7 +68,7 @@ Temel model, 100 Hz Fpz–Cz kanalından bir epoch alan 6.245 parametreli 1D-CNN
 - Aşama 06 tek seed pilotunda aynı 65.082 doğrulama hedefinde Macro-F1 0,7493, N1 F1 0,4396 ve REM F1 0,7522 ölçüldü. Pilot, doğrulamada seçilmiş E02 CNN ağırlığından başlatıldı.
 - Aşama 06.3'te E06 ortalama Macro-F1 **0,7681 ± 0,0080**, E04-B **0,7617 ± 0,0041**. E06'nın en iyi koşusu seed 20261212 ile **0,7743**.
 - Aşama 06.4'te ek eğitim ortalamayı 0,768'den 0,772'ye çıkardı, 06.6'da 5 bölüm bağlamlı E06 c5 adayı (0,7726 ± 0,0037) seçildi. LR zamanlayıcı, ikinci kanal, 10 bölüm bağlam, sınıf ağırlığı ve Focal Loss fayda göstermedi.
-- **Aşama 07 bağımsız test (12 kişi, tek seferlik):** nihai model Macro-F1 **0,7374**, accuracy 0,8995, κ 0,7993; üç seed 0,7344 ± 0,0034.
+- **Aşama 07 bağımsız test (12 kişi, tek koşu):** nihai model Macro-F1 **0,7374**, accuracy 0,8995, κ 0,7993. İkincil seed karşılaştırması 0,7344 ± 0,0034.
 
 ## Projenin sınırlılıkları
 

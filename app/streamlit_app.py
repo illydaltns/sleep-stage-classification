@@ -166,7 +166,7 @@ def preprocessing():
     c1, c2, c3 = st.columns(3)
     with c1: card("54 kişi", "eğitim · 133.309 hedef bölüm (Wake30)")
     with c2: card("12 kişi", "doğrulama · 65.082 bölüm · model seçimi", "sky")
-    with c3: card("12 kişi", "test · 65.377 bölüm · yalnız bir kez", "pink")
+    with c3: card("12 kişi", "test · 65.377 bölüm · tek koşuda açıldı", "pink")
     st.markdown("""
 **Kişi bazlı ayrım.** Aynı kişinin iki gecesi asla farklı kümelere düşmez → model, **tanımadığı insanlarda** ölçülür (veri sızıntısı yok).
 
@@ -180,7 +180,7 @@ def preprocessing():
     with st.expander("Neden 12 kişilik tek test kümesi? Çapraz doğrulama yapıldı mı?"):
         st.markdown("""
 - **Ana protokol tek, dengeli bir ayrım:** 54/12/12 kişiler yaş grubu, gece sayısı ve evre dağılımı dengelenecek
-  şekilde 6.000 denemeyle seçildi. Bütün model kararları 12 doğrulama kişisiyle verildi; test bir kez açıldı.
+  şekilde 6.000 denemeyle seçildi. Bütün model kararları 12 doğrulama kişisiyle verildi; test, model kilitlendikten sonra tek bir koşuda açıldı.
 - **Ek olarak 4 katlı kişi bazlı çapraz doğrulama** yapıldı (bkz. *Ek deneyler*). Bu ayrı bir deneydir:
   orijinal test kişileri bazı katlarda eğitime girer, bu yüzden resmi test sonucunun yerine geçmez.
 """)
@@ -824,8 +824,15 @@ elle seçilen bant güçleri bu evrelerin örüntülerini yakalamakta zorlanıyo
             st.markdown("""
 **Nasıl yapıldı?** Öğrenme oranı, LSTM boyutu ve dropout referansın (1e-3, 32, 0,15) çevresinde **tek tek**
 değiştirildi; orijinal 54/12 ayrımı, tek seed, 3 epoch. Bu, sınırlı bir **duyarlılık deneyidir**; nihai model buna
-göre değiştirilmedi. Doğrulama kaybının eğitim kaybından düşük olması beklenen bir durumdur: eğitim kümesinde
-kolay W bölümleri kırpıldı (Wake30) ve dropout yalnız eğitimde açıktır.
+göre değiştirilmedi.
+
+- **Öğrenme oranı en etkili ayar:** 3e-4 bu bütçede yavaş öğrendi (0,737).
+- Diğer kollar referansın (0,764) 0,01 yakınında: tek seed'de bu fark seed'ler arası oynama kadar, anlamlı sayılmaz.
+- 4 kat büyük LSTM (h64) daha iyi değil: küçük model yeterli.
+- Eğitim kaybı düzenli azaldı; doğrulama kaybında kalıcı bir ayrışma yok. 2. epoch'taki ortak düşüş, erken durdurmanın
+  sabırla (3 epoch) yapılmasının nedeni.
+- Doğrulama kaybının eğitimden düşük olması beklenen bir durum: eğitimde kolay W bölümleri kırpıldı (Wake30),
+  dropout yalnız eğitimde açık.
 """)
 
 
@@ -911,7 +918,7 @@ def conclusion():
         st.markdown("""
 - Tek EEG kanalından 5 evreyi tahmin eden **15.605 parametreli nedensel CNN–LSTM**.
 - Hiç görülmemiş 12 kişide **Macro-F1 0,737, accuracy 0,90, κ 0,80**.
-- Her karar 3 seed ile, **yalnız doğrulamada** verildi; test bir kez kullanıldı.
+- Her karar 3 seed ile, **yalnız doğrulamada** verildi; nihai checkpoint testten önce seçildi.
 - LR zamanlayıcı, ikinci kanal, uzun bağlam, sınıf ağırlığı ve Focal Loss denendi; fayda göstermedikleri için gerekçesiyle elendi.
 - Nihai adayın doğrulama skorları başka bir bilgisayarda **birebir yeniden üretildi**.
 - Ek deneyler: 4 katlı çapraz doğrulama (0,768 ± 0,008), klasik modele karşı 78 kişinin 76'sında üstünlük, SHAP ile bant düzeyinde açıklama.
