@@ -165,5 +165,98 @@
         "REM": "theta"
       }
     }
-  }
+  },
+  "sweep": [
+    {
+      "arm": "ref",
+      "learning_rate": 0.001,
+      "hidden_size": 32,
+      "dropout": 0.15,
+      "parameters": 15605,
+      "best_epoch": 3,
+      "best_val_macro_f1": 0.7637,
+      "final_train_loss": 0.4157,
+      "final_val_loss": 0.2434,
+      "gap_val_minus_train_loss": -0.1722,
+      "minutes": 33.5665
+    },
+    {
+      "arm": "lr3e-4",
+      "learning_rate": 0.0003,
+      "hidden_size": 32,
+      "dropout": 0.15,
+      "parameters": 15605,
+      "best_epoch": 3,
+      "best_val_macro_f1": 0.7367,
+      "final_train_loss": 0.4369,
+      "final_val_loss": 0.2891,
+      "gap_val_minus_train_loss": -0.1478,
+      "minutes": 33.5386
+    },
+    {
+      "arm": "lr3e-3",
+      "learning_rate": 0.003,
+      "hidden_size": 32,
+      "dropout": 0.15,
+      "parameters": 15605,
+      "best_epoch": 1,
+      "best_val_macro_f1": 0.7627,
+      "final_train_loss": 0.4145,
+      "final_val_loss": 0.2599,
+      "gap_val_minus_train_loss": -0.1546,
+      "minutes": 33.5311
+    },
+    {
+      "arm": "h16",
+      "learning_rate": 0.001,
+      "hidden_size": 16,
+      "dropout": 0.15,
+      "parameters": 9253,
+      "best_epoch": 3,
+      "best_val_macro_f1": 0.7592,
+      "final_train_loss": 0.4351,
+      "final_val_loss": 0.2616,
+      "gap_val_minus_train_loss": -0.1735,
+      "minutes": 33.2547
+    },
+    {
+      "arm": "h64",
+      "learning_rate": 0.001,
+      "hidden_size": 64,
+      "dropout": 0.15,
+      "parameters": 34453,
+      "best_epoch": 3,
+      "best_val_macro_f1": 0.7548,
+      "final_train_loss": 0.4055,
+      "final_val_loss": 0.2788,
+      "gap_val_minus_train_loss": -0.1267,
+      "minutes": 33.3732
+    },
+    {
+      "arm": "drop0",
+      "learning_rate": 0.001,
+      "hidden_size": 32,
+      "dropout": 0.0,
+      "parameters": 15605,
+      "best_epoch": 3,
+      "best_val_macro_f1": 0.7618,
+      "final_train_loss": 0.4031,
+      "final_val_loss": 0.265,
+      "gap_val_minus_train_loss": -0.138,
+      "minutes": 33.1949
+    },
+    {
+      "arm": "drop0.3",
+      "learning_rate": 0.001,
+      "hidden_size": 32,
+      "dropout": 0.3,
+      "parameters": 15605,
+      "best_epoch": 1,
+      "best_val_macro_f1": 0.754,
+      "final_train_loss": 0.4294,
+      "final_val_loss": 0.2695,
+      "gap_val_minus_train_loss": -0.1599,
+      "minutes": 12.0252
+    }
+  ]
 }
