@@ -77,7 +77,9 @@ def shap_fig(out):
                    "summary": load("experiments/shap_cv_rep/summary.json")}
     fig, ax = plt.subplots(figsize=(9, 4.8))
     v = np.abs(table.to_numpy()).max()
-    im = ax.imshow(table.to_numpy(), cmap="PiYG", vmin=-v, vmax=v, aspect="auto")
+    from matplotlib.colors import LinearSegmentedColormap
+    light = LinearSegmentedColormap.from_list("light", [PINK, "#FFFFFF", GREEN])
+    im = ax.imshow(table.to_numpy(), cmap=light, vmin=-v, vmax=v, aspect="auto")
     ax.set_xticks(range(table.shape[1]), [f"{b}" for b in table.columns])
     ax.set_yticks(range(table.shape[0]), table.index)
     for i in range(table.shape[0]):

@@ -79,7 +79,11 @@ def main(per_class):
             print(f"fold {k}: not finished; skipped", flush=True)
             continue
         ev = json.loads((path / "evaluation.json").read_text(encoding="utf-8"))
-        ck = torch.load(path / "best.pt", weights_only=True, map_location="cpu")
+        # best.pt also stores the normalisation as numpy scalars; read only the tensors under the
+        # safe loader and take the normalisation from evaluation.json.
+        with torch.serialization.safe_globals([np._core.multiarray.scalar, np.dtype, np.dtypes.Float64DType]):
+            ck = torch.load(path / "best.pt", weights_only=True, map_location="cpu")
+        ck["params"] = ev["normalisation"]
         model = create_model(base, cfg["seed"]).configure_encoder("full")
         model.load_state_dict(ck["state"])
         model.eval()
