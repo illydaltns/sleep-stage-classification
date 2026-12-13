@@ -105,7 +105,9 @@ def sweep_fig(out):
         axes[1].plot(g.epoch, g.val_macro_f1, color=colors[arm], lw=2.5, marker="o", label=arm)
     axes[0].set_title("Kayıp (kesikli: eğitim, düz: doğrulama)"); axes[0].set_xlabel("epoch")
     axes[1].set_title("Doğrulama Macro-F1"); axes[1].set_xlabel("epoch")
-    axes[1].legend(frameon=False, ncol=2)
+    axes[1].legend(frameon=False, ncol=2, loc="lower left")
+    for ax in axes:
+        ax.set_xticks(sorted(curves.epoch.unique()))
     fig.tight_layout(); fig.savefig(FIG / "03_hiperparametre_egrileri.png", dpi=150); plt.close(fig)
 
 
