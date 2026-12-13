@@ -67,7 +67,7 @@ Temel model, 100 Hz Fpz–Cz kanalından bir epoch alan 6.245 parametreli 1D-CNN
 - Aşama 05.1 en iyi ağırlıkların doğrulama Macro-F1 ortalaması ve örneklem standart sapması E01 için 0,6932 ± 0,0050, E02 için 0,7055 ± 0,0029 (üç seed). E01_s20261212'nin 1.557,35 dakikalık duvar süresi eğitim kesintisini içerdiği için süre karşılaştırmasından çıkarıldı.
 - Aşama 06 tek seed pilotunda aynı 65.082 doğrulama hedefinde Macro-F1 0,7493, N1 F1 0,4396 ve REM F1 0,7522 ölçüldü. Pilot, doğrulamada seçilmiş E02 CNN ağırlığından başlatıldı.
 - Aşama 06.3'te E06 ortalama Macro-F1 **0,7681 ± 0,0080**, E04-B **0,7617 ± 0,0041**. E06'nın en iyi koşusu seed 20261212 ile **0,7743**.
-- Aşama 06.4–06.7-B'de ek eğitim, LR zamanlayıcı, ikinci kanal, 10 bölüm bağlam, sınıf ağırlığı ve Focal Loss denendi; hiçbiri E06 c5 adayını (0,7726 ± 0,0037) geçemedi.
+- Aşama 06.4'te ek eğitim ortalamayı 0,768'den 0,772'ye çıkardı, 06.6'da 5 bölüm bağlamlı E06 c5 adayı (0,7726 ± 0,0037) seçildi. LR zamanlayıcı, ikinci kanal, 10 bölüm bağlam, sınıf ağırlığı ve Focal Loss fayda göstermedi.
 - **Aşama 07 bağımsız test (12 kişi, tek seferlik):** nihai model Macro-F1 **0,7374**, accuracy 0,8995, κ 0,7993; üç seed 0,7344 ± 0,0034.
 
 ## Projenin sınırlılıkları

@@ -8,6 +8,7 @@ textColor = "#000000"
 font = "sans serif"
 
 [server]
+maxUploadSize = 400
 headless = true
 runOnSave = false
 

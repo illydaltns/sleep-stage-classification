@@ -35,6 +35,7 @@ h1 { font-size: 46px !important; } h2 { font-size: 36px !important; } h3 { font-
 [data-testid="stMetricValue"] { font-size: 42px !important; }
 [data-testid="stMetricLabel"] p { font-size: 20px !important; }
 table td, table th { font-size: 19px !important; }
+button[data-baseweb="tab"] p { font-size: 21px !important; font-weight: 600; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -260,8 +261,8 @@ EXPERIMENTS = [
      "+0,048; 12 doğrulama kişisinin 12'sinde de iyileşme"),
     ("06.3", "Dondurulmuş CNN + LSTM (E04-B) / tüm ağ uçtan uca (E06)", "0,762 / 0,768", "E06 seçildi",
      "Uçtan uca eğitim daha yüksek; 3 seed'in 2'sinde önde"),
-    ("06.4", "Ek eğitim: sabit LR / ReduceLROnPlateau", "0,766 / 0,769", "Elendi",
-     "Hiçbiri mevcut adayı (0,772) geçemedi"),
+    ("06.4", "Ek eğitim: sabit LR / ReduceLROnPlateau", "0,768 → 0,772", "Ek eğitim tutuldu",
+     "Bir seed iyileşti; iki kol aynı ağırlıkları seçti → LR zamanlayıcı elendi"),
     ("06.5", "İkinci kanal Pz–Oz eklendi", "0,767", "Elendi", "Genel skor artmadı, N3 recall düştü, eğitim yavaşladı"),
     ("06.6", "Bağlam 150 sn → 300 sn (10 bölüm)", "0,7734 / 0,7726", "5 bölüm korundu",
      "+0,0008 fark gürültü içinde; eğitim 2,4× yavaş; N1 üç seed'de de düştü"),
@@ -363,9 +364,8 @@ Test kümesi **12 yeni kişi, 24 gece, {res['test_counts']['epochs']:,} bölüm*
 
 
 def sleep_report(stages):
-    """Clinical-style night summary from a 30 s stage sequence (W, N1, N2, N3, REM)."""
-    stages = list(stages)
-    sleep = [i for i, x in enumerate(stages) if x != "W"]
+    """Night summary from a per-epoch list of stage names (None = not scored)."""
+    sleep = [i for i, x in enumerate(stages) if x not in ("W", None)]
     if not sleep:
         return {}
     onset = sleep[0]
@@ -380,107 +380,389 @@ def sleep_report(stages):
     return out
 
 
-def demo():
-    st.header("Canlı demo: model bir test gecesini puanlıyor")
-    st.markdown("Model bu 12 kişiyi **hiç görmedi**. Bir gece seçin: model tüm geceyi 30 sn'lik bölümler hâlinde puanlar "
-                "ve uzmanın elle hazırladığı raporla karşılaştırırız.")
-    preds = read_csv(f"experiments/stage07_final_test/test_predictions_s{inference.lock()['final_seed']}.csv")
-    acc_by = preds.assign(ok=preds.label_id.eq(preds.prediction_id)).groupby("recording").ok.mean()
-    nights = sorted(preds.recording.unique())
-    rec = st.selectbox("Test gecesi", nights, format_func=lambda r: f"{r}  ·  kişi {r[:5]}  ·  doğruluk %{acc_by[r] * 100:.0f}")
-    night = preds[preds.recording.eq(rec)].sort_values("epoch_index").copy()
-    night["saat"] = night.epoch_index * 30 / 3600
-    night["Uzman"] = night.label_id.map(dict(enumerate(LABELS)))
-    night["Model"] = night.prediction_id.map(dict(enumerate(LABELS)))
+def macro_f1(y, p):
+    scores = []
+    for k in range(5):
+        tp, fp, fn = np.sum((y == k) & (p == k)), np.sum((y != k) & (p == k)), np.sum((y == k) & (p != k))
+        scores.append(2 * tp / (2 * tp + fp + fn) if tp + fp + fn else 0.0)
+    return float(np.mean(scores))
 
-    expert, model_rep = sleep_report(night.Uzman), sleep_report(night.Model)
-    rows = "".join(
-        f'<tr style="background:{"#FFF9F2" if i % 2 == 0 else "#FFFFFF"}"><td style="padding:7px 10px">{k}</td>'
-        f'<td style="padding:7px 10px;text-align:right">{expert[k]:.0f}</td>'
-        f'<td style="padding:7px 10px;text-align:right">{model_rep[k]:.0f}</td>'
-        f'<td style="padding:7px 10px;text-align:right">{round(model_rep[k] - expert[k]) or 0:+d}</td></tr>'
-        for i, k in enumerate(expert))
+
+@st.cache_resource(show_spinner="Model geceyi puanlıyor…", max_entries=4)
+def score_night(psg_path, hyp_path):
+    import time
+    t = time.perf_counter()
+    x, ok, labels = inference.read_night(Path(psg_path), Path(hyp_path) if hyp_path else None)
+    positions = np.flatnonzero(ok)
+    probs = np.full((len(x), 5), np.nan, dtype=np.float32)
+    probs[positions] = inference.predict_epochs(x, ok, positions)
+    return {"x": x, "ok": ok, "labels": labels, "probs": probs, "seconds": time.perf_counter() - t}
+
+
+def saved_upload(upload, folder):
+    import hashlib
+    data = upload.getvalue()
+    path = folder / hashlib.sha256(data).hexdigest()[:16] / upload.name
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+    return path
+
+
+def demo():
+    import tempfile
+    st.header("Canlı demo: kaydı siz verin, model puanlasın")
+    if not inference.available() and not inference.RAW.is_dir():
+        st.warning("Demo için veri gerekli (kurulum rehberindeki veri indirme adımı).")
+    source = st.radio("Gece kaynağı", ["📂 Kendi EDF dosyamı yükleyeceğim", "🗄️ Arşivden bir test gecesi seçeceğim"],
+                      horizontal=True)
+    psg = hyp = None
+    if source.startswith("📂"):
+        c1, c2 = st.columns(2)
+        with c1: up_psg = st.file_uploader("PSG kaydı (…-PSG.edf) · zorunlu", type=["edf"])
+        with c2: up_hyp = st.file_uploader("Uzman hipnogramı (…-Hypnogram.edf) · isteğe bağlı", type=["edf"])
+        st.caption("Sleep-EDF biçiminde bir gece: EEG Fpz–Cz, 100 Hz. Hipnogram verilirse model uzmanla karşılaştırılır.")
+        if up_psg is None:
+            st.info("Bir PSG dosyası yükleyin ya da yukarıdan arşivden bir test gecesi seçin.")
+            return
+        folder = Path(tempfile.gettempdir()) / "uyku_demo"
+        psg = saved_upload(up_psg, folder)
+        if up_hyp is not None:
+            hyp = saved_upload(up_hyp, folder)
+    else:
+        preds = read_csv(f"experiments/stage07_final_test/test_predictions_s{inference.lock()['final_seed']}.csv")
+        nights = sorted(preds.recording.unique())
+        rec = st.selectbox("Test gecesi (bu 12 kişi eğitimde hiç kullanılmadı)", nights,
+                           format_func=lambda r: f"{r}  ·  kişi {r[:5]}")
+        psg, hyp = inference.archive_pair(rec)
+        if psg is None:
+            st.warning("Bu gecenin EDF dosyası yerelde yok (data/raw/sleep_edf).")
+            return
+    try:
+        night = score_night(str(psg), str(hyp) if hyp else None)
+    except Exception as error:  # user files may be malformed
+        st.error(f"Dosya okunamadı: {error}")
+        return
+    x, ok, labels, probs = night["x"], night["ok"], night["labels"], night["probs"]
+    pred = np.where(ok, np.nan_to_num(probs, nan=-1).argmax(1), -1)
+    model_stages = [LABELS[p] if p >= 0 else None for p in pred]
+    has_expert = labels is not None
+    scored = ok & (labels >= 0) if has_expert else ok
+
+    c = st.columns(4)
+    with c[0]: card(f"{len(x) * 30 / 3600:.1f} sa".replace(".", ","), f"kayıt · {len(x)} bölüm", "sky")
+    with c[1]: card(f"{night['seconds']:.1f} sn".replace(".", ","), "tüm gecenin işlenme süresi (CPU)")
+    if has_expert:
+        y, p = labels[scored], pred[scored]
+        with c[2]: card(f"%{np.mean(y == p) * 100:.1f}".replace(".", ","), "uzmanla aynı bölüm", "green")
+        with c[3]: card(fmt(macro_f1(y, p)), "bu gecenin Macro-F1'ı", "pink")
+    else:
+        with c[2]: card(f"{int(ok.sum())}", "puanlanan bölüm", "green")
+        with c[3]: card("—", "hipnogram yüklenmedi: karşılaştırma yok", "pink")
+
+    expert_stages = [LABELS[v] if (has_expert and v >= 0 and ok[i]) else None for i, v in
+                     enumerate(labels if has_expert else np.full(len(x), -1))]
+    model_rep = sleep_report(model_stages)
+    expert_rep = sleep_report(expert_stages) if has_expert else {}
     c1, c2 = st.columns([1, 1])
     with c1:
         st.subheader("Otomatik uyku raporu")
-        st.markdown('<table style="width:100%;border-collapse:collapse;font-size:19px"><thead><tr>'
-                    '<th style="text-align:left;padding:7px 10px;border-bottom:3px solid #FF8C42">Ölçüt</th>'
-                    '<th style="text-align:right;padding:7px 10px;border-bottom:3px solid #22A884">Uzman</th>'
-                    '<th style="text-align:right;padding:7px 10px;border-bottom:3px solid #FF8C42">Model</th>'
-                    '<th style="text-align:right;padding:7px 10px;border-bottom:3px solid #BBBBBB">Fark</th>'
-                    f'</tr></thead><tbody>{rows}</tbody></table>', unsafe_allow_html=True)
+        head = "<th style='text-align:left;padding:7px 10px;border-bottom:3px solid #FF8C42'>Ölçüt</th>"
+        head += ("<th style='text-align:right;padding:7px 10px;border-bottom:3px solid #22A884'>Uzman</th>" if has_expert else "")
+        head += "<th style='text-align:right;padding:7px 10px;border-bottom:3px solid #FF8C42'>Model</th>"
+        body = ""
+        for i, k in enumerate(model_rep):
+            e = f"<td style='padding:7px 10px;text-align:right'>{expert_rep.get(k, float('nan')):.0f}</td>" if has_expert else ""
+            body += (f"<tr style='background:{'#FFF9F2' if i % 2 == 0 else '#FFFFFF'}'><td style='padding:7px 10px'>{k}</td>"
+                     f"{e}<td style='padding:7px 10px;text-align:right;font-weight:700'>{model_rep[k]:.0f}</td></tr>")
+        st.markdown(f"<table style='width:100%;border-collapse:collapse;font-size:19px'><thead><tr>{head}</tr></thead>"
+                    f"<tbody>{body}</tbody></table>", unsafe_allow_html=True)
     with c2:
         st.subheader("Evre süreleri (dakika)")
-        dur = pd.DataFrame([{"evre": k, "kaynak": src, "dk": rep[f"{k} süresi (dk)"]}
-                            for k in ("N1", "N2", "N3", "REM") for src, rep in (("Uzman", expert), ("Model", model_rep))])
+        srcs = (("Uzman", expert_rep), ("Model", model_rep)) if has_expert else (("Model", model_rep),)
+        dur = pd.DataFrame([{"evre": k, "kaynak": s, "dk": rep[f"{k} süresi (dk)"]}
+                            for k in ("N1", "N2", "N3", "REM") for s, rep in srcs])
+        order = [s for s, _ in srcs]
         bars = alt.Chart(dur).mark_bar().encode(
             x=alt.X("evre:N", sort=["N1", "N2", "N3", "REM"], title=None, axis=alt.Axis(labelAngle=0)),
-            xOffset=alt.XOffset("kaynak:N", sort=["Uzman", "Model"]), y=alt.Y("dk:Q", title="dakika"),
+            xOffset=alt.XOffset("kaynak:N", sort=order), y=alt.Y("dk:Q", title="dakika"),
             color=alt.Color("kaynak:N", scale=alt.Scale(domain=["Uzman", "Model"], range=[GREEN, ORANGE]),
                             legend=alt.Legend(orient="top", title=None)))
         txt = alt.Chart(dur).mark_text(dy=-11, fontSize=15, color="#000000").encode(
-            x=alt.X("evre:N", sort=["N1", "N2", "N3", "REM"]), xOffset=alt.XOffset("kaynak:N", sort=["Uzman", "Model"]),
+            x=alt.X("evre:N", sort=["N1", "N2", "N3", "REM"]), xOffset=alt.XOffset("kaynak:N", sort=order),
             y="dk:Q", text=alt.Text("dk:Q", format=".0f"))
         st.altair_chart(chart(bars + txt, 330))
 
-    asleep = night.saat[night.Uzman.ne("W")]
-    lo, hi = (asleep.min() - 0.5, asleep.max() + 0.5) if len(asleep) else (night.saat.min(), night.saat.max())
-    view = night[night.saat.between(lo, hi)]
-    long = view.melt(id_vars=["saat", "epoch_index"], value_vars=["Uzman", "Model"], var_name="kaynak", value_name="evre")
-    hyp = alt.Chart(long).mark_line(interpolate="step-after", strokeWidth=2.5).encode(
+    hours = np.arange(len(x)) * 30 / 3600
+    rows = [{"saat": hours[i], "kaynak": "Model", "evre": s} for i, s in enumerate(model_stages) if s]
+    if has_expert:
+        rows += [{"saat": hours[i], "kaynak": "Uzman", "evre": s} for i, s in enumerate(expert_stages) if s]
+    hyp_df = pd.DataFrame(rows)
+    ref = [i for i, s in enumerate(expert_stages if has_expert else model_stages) if s not in ("W", None)]
+    lo, hi = (hours[ref[0]] - 0.5, hours[ref[-1]] + 0.5) if ref else (0, hours[-1])
+    hyp_df = hyp_df[hyp_df.saat.between(lo, hi)]
+    sources = ["Uzman", "Model"] if has_expert else ["Model"]
+    plot = alt.Chart(hyp_df).mark_line(interpolate="step-after", strokeWidth=2.5).encode(
         x=alt.X("saat:Q", title="kayıt başından itibaren saat (uyku dönemi ± 30 dk)", scale=alt.Scale(domain=[lo, hi], nice=False)),
         y=alt.Y("evre:N", sort=["W", "REM", "N1", "N2", "N3"], title=None), order=alt.Order("saat:Q"),
         color=alt.Color("kaynak:N", scale=alt.Scale(domain=["Uzman", "Model"], range=[GREEN, ORANGE]), legend=None),
-        row=alt.Row("kaynak:N", sort=["Uzman", "Model"], title=None,
-                    header=alt.Header(labelFontSize=20, labelColor="#000000")))
-    st.subheader("Hipnogram: uzman (üst) ve model (alt)")
-    st.altair_chart(chart(hyp.properties(width=820, height=150), None))
+        row=alt.Row("kaynak:N", sort=sources, title=None, header=alt.Header(labelFontSize=20, labelColor="#000000")))
+    st.subheader("Hipnogram" + (": uzman (üst) ve model (alt)" if has_expert else " (model)"))
+    st.altair_chart(chart(plot.properties(width=820, height=150), None))
 
-    st.subheader("Model nerede yanılıyor? (canlı çıkarım)")
-    if not inference.available():
-        st.warning("Canlı çıkarım için data/processed/eeg.npy gerekli (kurulum rehberindeki veri hazırlama adımı).")
+    st.markdown("---")
+    st.subheader("🎛️ Kendi değerlerinizle deneyin")
+    st.markdown("Gecenin bir anını seçin, sinyali değiştirin ve modelin kararının nasıl değiştiğini görün.")
+    max_min = len(x) // 2 - 1
+    default = int(lo * 60 + 60) if ref else max_min // 2
+    c1, c2, c3, c4 = st.columns(4)
+    with c1: hh = st.number_input("Saat (kayıt başından)", 0, max_min // 60, min(default // 60, max_min // 60))
+    with c2: mm = st.number_input("Dakika", 0, 59, default % 60)
+    with c3: ss = st.selectbox("Saniye", [0, 30])
+    with c4: context = st.slider("Bağlam: geriye kaç bölüm?", 1, 5, 5, help="5 = modelin eğitildiği ayar (150 sn)")
+    c1, c2 = st.columns(2)
+    with c1: gain = st.slider("Sinyal genliği (çarpan)", 0.25, 3.0, 1.0, 0.25)
+    with c2: noise = st.slider("Eklenen gürültü (µV, standart sapma)", 0, 60, 0, 5)
+    position = min((hh * 60 + mm) * 2 + ss // 30, len(x) - 1)
+    if not ok[position]:
+        st.warning("Bu anda sinyal geçersiz (kayıt dışı/kırpılmış); başka bir zaman seçin.")
         return
-    wrong = night[night.label_id.ne(night.prediction_id)]
-    kinds = (wrong.Uzman + " → " + wrong.Model).value_counts()
-    c1, c2 = st.columns([2, 1])
-    with c1:
-        kind = st.selectbox("Hata türü (uzman → model) · bu gecedeki adet",
-                            list(kinds.index) + ["Doğru tahminler"],
-                            format_func=lambda k: k if k == "Doğru tahminler" else f"{k}  ({kinds[k]} bölüm)")
-    pool = night[night.label_id.eq(night.prediction_id)] if kind == "Doğru tahminler" else \
-        wrong[(wrong.Uzman + " → " + wrong.Model).eq(kind)]
-    key = f"pick_{rec}_{kind}"
-    with c2:
-        st.markdown("<div style='height:36px'></div>", unsafe_allow_html=True)
-        if st.button("🎲 Başka örnek", use_container_width=True) or key not in st.session_state:
-            st.session_state[key] = int(np.random.default_rng().integers(len(pool)))
-    target = pool.iloc[st.session_state[key] % len(pool)]
-    rows_night = inference.night(rec)
-    position = int(np.flatnonzero(rows_night.epoch_index.to_numpy() == int(target.epoch_index))[0])
-    probs, used = inference.predict(rows_night, position)
-    truth, guess = target.Uzman, LABELS[int(np.argmax(probs))]
+    rng = np.random.default_rng(position)
+    jitter = {q: rng.normal(0, 1, 3000).astype(np.float32) for q in inference.context_mask(ok, position, 5)}
+
+    def tf(sig, target):
+        return sig * gain + (noise * jitter[position] if target else noise * rng.normal(0, 1, 3000).astype(np.float32))
+
+    base = inference.predict_epochs(x, ok, [position], length=5)[0]
+    mine = inference.predict_epochs(x, ok, [position], length=context, transform=tf)[0]
+    truth = LABELS[labels[position]] if has_expert and labels[position] >= 0 else None
     c1, c2 = st.columns([3, 2])
     with c1:
-        x = inference.raw_epoch(int(rows_night.row[position]))
-        sig = pd.DataFrame({"saniye": np.arange(3000) / 100, "µV": x})
-        st.altair_chart(chart(alt.Chart(sig).mark_line(color=STAGE_COLORS[truth], strokeWidth=1.2).encode(
-            x=alt.X("saniye:Q"), y=alt.Y("µV:Q")).properties(
-            title=f"EEG Fpz–Cz · bağlam {used} bölüm"), 300))
+        sig = pd.DataFrame({"saniye": np.tile(np.arange(3000) / 100, 2),
+                            "µV": np.concatenate([x[position], tf(x[position], True)]),
+                            "sinyal": ["Orijinal"] * 3000 + ["Sizin ayarınız"] * 3000})
+        line = alt.Chart(sig).mark_line(strokeWidth=1.1).encode(
+            x="saniye:Q", y="µV:Q", color=alt.Color("sinyal:N", scale=alt.Scale(domain=["Orijinal", "Sizin ayarınız"],
+                                                                               range=[SKY, ORANGE]),
+                                                    legend=alt.Legend(orient="top", title=None)))
+        st.altair_chart(chart(line.properties(title=f"{hh:02d}:{mm:02d}:{ss:02d} · EEG Fpz–Cz"), 300))
     with c2:
-        pr = pd.DataFrame({"evre": LABELS, "olasılık": probs})
+        pr = pd.DataFrame({"evre": LABELS * 2, "olasılık": np.concatenate([base, mine]),
+                           "durum": ["Orijinal"] * 5 + ["Sizin ayarınız"] * 5})
         bars = alt.Chart(pr).mark_bar().encode(
-            x=alt.X("evre:N", sort=LABELS, title=None, axis=alt.Axis(labelAngle=0)),
+            x=alt.X("evre:N", sort=LABELS, title=None, axis=alt.Axis(labelAngle=0)), xOffset="durum:N",
             y=alt.Y("olasılık:Q", scale=alt.Scale(domain=[0, 1.1]), axis=alt.Axis(format="%")),
-            color=alt.Color("evre:N", scale=stage_scale(), legend=None))
-        txt = alt.Chart(pr).mark_text(dy=-12, fontSize=18, color="#000000").encode(
-            x=alt.X("evre:N", sort=LABELS), y="olasılık:Q", text=alt.Text("olasılık:Q", format=".0%"))
-        st.altair_chart(chart(bars + txt, 300))
-    same = "✅ kayıtlı test sonucuyla aynı" if guess == target.Model else "⚠️ kayıtlı sonuçtan farklı"
-    st.markdown(f"**Uzman:** {NAMES[truth]} · **Model (şimdi hesaplandı):** {NAMES[guess]} "
-                f"(%{probs.max() * 100:.0f} emin) · {same}")
-    if kind != "Doğru tahminler":
-        st.info("Hatalar çoğunlukla komşu evreler arasında (N1↔N2, N1↔W, REM↔N1): bu geçişler uzmanlar arasında da en "
-                "çok anlaşmazlık olan yerlerdir.")
+            color=alt.Color("durum:N", scale=alt.Scale(domain=["Orijinal", "Sizin ayarınız"], range=[SKY, ORANGE]),
+                            legend=alt.Legend(orient="top", title=None)))
+        st.altair_chart(chart(bars, 300))
+    verdict = f"**Orijinal:** {NAMES[LABELS[int(base.argmax())]]} (%{base.max() * 100:.0f}) · " \
+              f"**Sizin ayarınız:** {NAMES[LABELS[int(mine.argmax())]]} (%{mine.max() * 100:.0f})"
+    if truth:
+        verdict += f" · **Uzman:** {NAMES[truth]}"
+    st.markdown(verdict)
+    if noise >= 20:
+        st.info("Yüksek frekanslı gürültü kas aktivitesine / uyanıklığa benzer; model bu yüzden W'ye kayabilir. "
+                "Gerçek kayıtlarda elektrot teması ve artefaktlar bu yüzden önemlidir.")
+    elif context < 5:
+        st.info("Bağlam kısalınca model önceki bölümlerden gelen bilgiyi kaybeder; eğitimdeki ayar 5 bölümdür (150 sn).")
+    elif gain != 1.0:
+        st.info("Genlik değişince yavaş dalgaların büyüklüğü değişir; N3 kararı özellikle genliğe duyarlıdır.")
+
+
+# ---------------------------------------------------------------- ek bölümler
+ROADMAP = [
+    ("01", "Problem ve kapsam", "Görev, sınıflar, değerlendirme ölçütü (Macro-F1)"),
+    ("02", "Veri indirme ve denetim", "306 EDF, SHA-256 doğrulama, etiket hizası"),
+    ("03", "Ön işleme", "30 sn bölümler, kalite kapısı, kişi bazlı 54/12/12 ayrım, normalizasyon"),
+    ("04", "Pilot CNN", "Tek bölüm, küçük alt küme: hattın uçtan uca çalıştığı görüldü"),
+    ("05", "CNN deneyleri", "Wake kırpma / sınıf ağırlığı; 3 seed tekrarı"),
+    ("06", "CNN–LSTM", "Bağlam, uçtan uca eğitim, LR, kanal, bağlam uzunluğu, kayıp fonksiyonu"),
+    ("07", "Nihai model + test", "Protokol kilidi, tek seferlik bağımsız test"),
+    ("08", "Sunum ve demo", "Bu uygulama: EDF yükle → otomatik hipnogram ve rapor"),
+    ("09", "Rapor ve devir", "Proje raporu, model kartı, tekrarlanabilirlik"),
+]
+
+
+def roadmap():
+    st.header("Projenin yol haritası: 9 aşama")
+    st.markdown("Her aşama bir rapor, kod ve sonuç dosyasıyla kapandı; bir sonraki aşama ancak öncekinin kararı "
+                "**yalnız doğrulama kümesinde** verildikten sonra başladı.")
+    tones = ["", "sky", "green", "pink"]
+    for row in range(3):
+        cols = st.columns(3)
+        for col, (num, title, body) in zip(cols, ROADMAP[row * 3:row * 3 + 3]):
+            with col:
+                tone = tones[int(num) % 4]
+                st.markdown(f'<div class="card {tone}"><div style="font-size:30px;font-weight:700">Aşama {num}</div>'
+                            f'<div style="font-size:22px;font-weight:700">{title}</div>'
+                            f'<div class="small">{body}</div></div>', unsafe_allow_html=True)
+    st.markdown("""
+**Çalışma kuralları**
+- Her karar **3 seed** ile tekrarlandı (rastgelelikten kaynaklanan şans eseri farkları ayırmak için).
+- Test kümesi Aşama 07'ye kadar **hiç açılmadı**; tüm seçimler 12 doğrulama kişisiyle yapıldı.
+- Her koşunun ağırlıkları SHA-256 özetleriyle kaydedildi; sonuçlar başka bir bilgisayarda yeniden üretilebiliyor.
+""")
+
+
+def seed_chart(frame, value, arms, colors, title, domain, baseline=None, fmt_=".3f"):
+    frame = frame.assign(seed=frame.seed.astype(str))
+    bars = alt.Chart(frame).mark_bar().encode(
+        x=alt.X("seed:N", title=None, axis=alt.Axis(labelAngle=0)),
+        xOffset=alt.XOffset("kol:N", sort=arms),
+        y=alt.Y(f"{value}:Q", scale=alt.Scale(domain=domain), title="Doğrulama Macro-F1"),
+        y2=alt.datum(domain[0]),
+        color=alt.Color("kol:N", sort=arms, scale=alt.Scale(domain=arms, range=colors),
+                        legend=alt.Legend(orient="top", title=None)))
+    txt = alt.Chart(frame).mark_text(dy=-11, fontSize=15, color="#000000").encode(
+        x="seed:N", xOffset=alt.XOffset("kol:N", sort=arms), y=f"{value}:Q", text=alt.Text(f"{value}:Q", format=fmt_))
+    layers = bars + txt
+    if baseline is not None:
+        layers += alt.Chart(pd.DataFrame({"y": [baseline]})).mark_rule(color=MAGENTA, strokeDash=[8, 5],
+                                                                       strokeWidth=3).encode(y="y:Q")
+    return chart(layers.properties(title=title), 340)
+
+
+def details():
+    st.header("Deney ayrıntıları: kararlar nasıl verildi?")
+    tabs = st.tabs(["06.1 Bağlam", "06.3 Uçtan uca", "06.4 LR", "06.5 İkinci kanal", "06.6 Bağlam uzunluğu",
+                    "06.7 Kayıp fonksiyonu"])
+    with tabs[0]:
+        c1, c2 = st.columns([3, 2])
+        arms = ["Bağlamsız", "5 bölüm bağlam"]
+        frame = pd.DataFrame({"kol": arms, "Macro-F1": [0.7018, 0.7497]})
+        bars = alt.Chart(frame).mark_bar(cornerRadiusTopLeft=6, cornerRadiusTopRight=6).encode(
+            x=alt.X("kol:N", sort=arms, title=None, axis=alt.Axis(labelAngle=0)),
+            y=alt.Y("Macro-F1:Q", scale=alt.Scale(domain=[0.6, 0.8])),
+            y2=alt.datum(0.6), color=alt.Color("kol:N", scale=alt.Scale(domain=arms, range=[GREY, SKY]), legend=None))
+        txt = alt.Chart(frame).mark_text(dy=-12, fontSize=18, color="#000000").encode(
+            x=alt.X("kol:N", sort=arms), y="Macro-F1:Q", text=alt.Text("Macro-F1:Q", format=".3f"))
+        with c1: st.altair_chart(chart(bars + txt, 330))
+        with c2: st.markdown("""
+**Soru:** Önceki bölümleri görmek işe yarıyor mu?
+
+- Aynı CNN, aynı seed ve aynı adım sayısı; tek fark LSTM'e verilen **geçmiş 4 bölüm**.
+- Macro-F1 **+0,048** (3 seed ortalaması).
+- **12 doğrulama kişisinin 12'sinde** de iyileşme.
+
+**Karar:** bağlam kalıcı olarak eklendi.
+""")
+    with tabs[1]:
+        c1, c2 = st.columns([3, 2])
+        frame = pd.DataFrame({"seed": [20261210, 20261211, 20261212] * 2,
+                              "kol": ["Dondurulmuş CNN (E04-B)"] * 3 + ["Uçtan uca (E06)"] * 3,
+                              "Macro-F1": [0.7664, 0.7601, 0.7586, 0.7709, 0.7592, 0.7743]})
+        with c1: st.altair_chart(seed_chart(frame, "Macro-F1", ["Dondurulmuş CNN (E04-B)", "Uçtan uca (E06)"],
+                                            [SKY, ORANGE], "5 epoch, seed bazında", [0.74, 0.79]))
+        with c2: st.markdown("""
+**Soru:** Önceden eğitilmiş CNN'i dondurup yalnız LSTM'i mi eğitelim, yoksa tüm ağı birlikte mi?
+
+- E06 ortalama **0,768**, E04-B **0,762**.
+- 3 seed'in 2'sinde E06 önde (fark: +0,0045, −0,0010, +0,0158).
+- E06 daha yavaş ama hâlâ dizüstünde eğitilebilir.
+
+**Karar:** tüm ağ uçtan uca (E06).
+""")
+    with tabs[2]:
+        runs = read_csv("experiments/cnn_lstm_stage06_4/runs.csv")
+        frame = runs.assign(kol=runs.arm.map({"fixed": "Sabit LR", "plateau": "ReduceLROnPlateau"}))
+        c1, c2 = st.columns([3, 2])
+        with c1: st.altair_chart(seed_chart(frame, "new_f1", ["Sabit LR", "ReduceLROnPlateau"], [SKY, ORANGE],
+                                            "Ek epoch'larda en iyi skor (kesikli: başlangıç ort. 0,768)",
+                                            [0.74, 0.79], baseline=float(runs.baseline.mean())))
+        with c2: st.markdown("""
+**Soru:** Daha uzun eğitim ve öğrenme oranını düşürmek (ReduceLROnPlateau, ×0,5) skoru artırır mı?
+
+- 06.3'ün 5. epoch ağırlıklarından en fazla 5 ek epoch eğitildi.
+- Seed 20261211 iyileşti (0,759 → 0,770); diğer ikisinde başlangıç korundu → ortalama **0,768 → 0,772**.
+- İki kolun seçtiği ağırlıklar **birebir aynı**: iyileşme LR düşmeden önce geldi.
+
+**Karar:** ek eğitim tutuldu, LR zamanlayıcı elendi (faydası yok).
+""")
+    with tabs[3]:
+        m = read_csv("experiments/cnn_lstm_stage06_5/metrics.csv")
+        m = m[m.stage.eq("new")].assign(kol=lambda d: d.arm.map({"single": "Fpz–Cz", "dual": "Fpz–Cz + Pz–Oz"}))
+        c1, c2 = st.columns([3, 2])
+        with c1: st.altair_chart(seed_chart(m, "macro_f1", ["Fpz–Cz", "Fpz–Cz + Pz–Oz"], [SKY, AMBER],
+                                            "Ek eğitimde yeni skor", [0.72, 0.79], baseline=0.7718))
+        with c2: st.markdown("""
+**Soru:** İkinci EEG kanalı (Pz–Oz, arka kafa) bilgi katar mı?
+
+- Çift kanal tek kanaldan biraz iyi (0,767 vs 0,760) ama **mevcut adayı geçemedi**.
+- N3 recall 0,705 → 0,651'e düştü; adım süresi %18 arttı (40 → 47 ms).
+
+**Karar:** tek kanal korundu — daha basit cihazla da kullanılabilir.
+""")
+    with tabs[4]:
+        m = read_csv("experiments/cnn_lstm_stage06_6/metrics.csv")
+        m = m[m.stage.eq("selected")].assign(kol=lambda d: d.arm.map({"c5": "5 bölüm (150 sn)", "c10": "10 bölüm (300 sn)"}))
+        c1, c2 = st.columns([3, 2])
+        with c1: st.altair_chart(seed_chart(m, "macro_f1", ["5 bölüm (150 sn)", "10 bölüm (300 sn)"], [ORANGE, GREEN],
+                                            "Seçilen checkpoint, seed bazında", [0.74, 0.79], fmt_=".4f"))
+        with c2: st.markdown("""
+**Soru:** Daha uzun geçmiş (5 dk) daha mı iyi?
+
+- Ortalama fark yalnız **+0,0008** (0,7734 vs 0,7726); seed'ler arası oynamadan küçük.
+- 3 seed'in **2'sinde 5 bölüm önde**; N1 F1 üç seed'de de 5 bölümde yüksek.
+- 10 bölüm adım başına **2,4× yavaş** (41 → 98 ms).
+
+**Karar:** 5 bölüm korundu → nihai aday **E06 c5**.
+""")
+    with tabs[5]:
+        rows = []
+        for stage, path, arm, label in (("06.7-A", "experiments/cnn_lstm_stage06_7a/metrics.csv", "weighted", "Sınıf ağırlıklı"),
+                                        ("06.7-B", "experiments/cnn_lstm_stage06_7b/metrics.csv", "focal", "Focal Loss")):
+            m = read_csv(path)
+            for a, name in (("ce", "Çapraz entropi"), (arm, label)):
+                sel = m[m.arm.eq(a) & m.stage.eq("new")]
+                rows.append({"deney": stage, "kol": name, "Macro-F1": sel.macro_f1.mean(),
+                             "N1 rec.": sel.N1_recall.mean(), "N1 prec.": sel.N1_precision.mean()})
+        table = pd.DataFrame(rows)
+        long = table.melt(id_vars=["deney", "kol"], value_vars=["Macro-F1", "N1 rec.", "N1 prec."],
+                          var_name="ölçüt", value_name="değer")
+        bars = alt.Chart(long).mark_bar().encode(
+            x=alt.X("ölçüt:N", title=None, sort=["Macro-F1", "N1 rec.", "N1 prec."], axis=alt.Axis(labelAngle=0)),
+            xOffset="kol:N",
+            y=alt.Y("değer:Q", scale=alt.Scale(domain=[0, 0.9])),
+            color=alt.Color("kol:N", scale=alt.Scale(domain=["Çapraz entropi", "Sınıf ağırlıklı", "Focal Loss"],
+                                                     range=[SKY, AMBER, MAGENTA]), legend=alt.Legend(orient="top", title=None)),
+            column=alt.Column("deney:N", title=None, header=alt.Header(labelFontSize=19, labelColor="#000000")))
+        c1, c2 = st.columns([3, 2])
+        with c1: st.altair_chart(chart(bars.properties(width=185, height=300), None))
+        with c2: st.markdown("""
+**Soru:** Az görülen N1'e daha çok ağırlık vermek yardımcı olur mu?
+
+- Sınıf ağırlığı N1 recall'ı **0,46 → 0,63** çıkardı ama precision 0,49 → 0,39'a düştü: W→N1 hatası **848 → 2.003**, N2→N1 626 → 1.199 (seed başına).
+- Focal Loss N1'i neredeyse değiştirmedi (recall 0,46).
+- İkisi de mevcut adayın (0,7726) altında kaldı.
+
+**Karar:** ikisi de elendi; standart çapraz entropi korundu.
+""")
+
+
+def reproducibility():
+    st.header("Tekrarlanabilirlik ve hesaplama maliyeti")
+    c1, c2, c3, c4 = st.columns(4)
+    with c1: card("306 / 306", "EDF dosyası SHA-256 ile doğrulandı")
+    with c2: card("100 / 100", "06.3 ağırlık özeti yeniden üretildi", "green")
+    with c3: card("3 / 3", "nihai aday doğrulama skoru birebir aynı", "sky")
+    with c4: card("2.700 / 2.700", "EDF'den canlı tahmin = kayıtlı test tahmini", "pink")
+    st.markdown("""
+**Bağımsız tekrar.** Veriyi ham EDF'lerden yeniden indirip hazırladık ve LR deneyini (06.4) **sıfırdan, başka bir
+bilgisayarda** 10 epoch'a kadar yeniden koşturduk. Kontrol ettiğimiz seed'lerde (20261211, 20261212) ilk 5 epoch'un doğrulama skorları önceki koşularla **birebir aynı** çıktı
+(deterministik eğitim).
+""")
+    rep = pd.DataFrame({"Seed": ["20261210", "20261211", "20261212", "Ortalama"],
+                        "Sabit LR (C10)": ["0,7630", "0,7689", "0,7743", "0,7687 ± 0,0057"],
+                        "ReduceLROnPlateau (P10)": ["0,7676", "0,7689", "0,7743", "0,7703 ± 0,0036"]})
+    st.table(rep.set_index("Seed"))
+    st.markdown("""
+Sonuç aynı: plateau ile sabit LR arasındaki fark (0,7703 vs 0,7687) seed'ler arası oynamanın içinde →
+LR zamanlayıcının belirgin bir faydası yok; 06.4 kararı bağımsız olarak doğrulandı.
+
+**Maliyet.** Tüm eğitimler GPU olmadan, dizüstü CPU'da (4 iş parçacığı) yapıldı. Bir E06 epoch'u ≈ 3–4 dakika;
+06.6'daki bağlam karşılaştırması tek başına ≈ 2 saat CPU sürdü. Model küçük olduğu için bir gecenin
+tamamı **≈ 10 saniyede** puanlanıyor.
+""")
 
 
 def conclusion():
@@ -492,7 +774,7 @@ def conclusion():
 - Tek EEG kanalından 5 evreyi tahmin eden **15.605 parametreli nedensel CNN–LSTM**.
 - Hiç görülmemiş 12 kişide **Macro-F1 0,737, accuracy 0,90, κ 0,80**.
 - Her karar 3 seed ile, **yalnız doğrulamada** verildi; test bir kez kullanıldı.
-- Ek eğitim, LR zamanlayıcı, ikinci kanal, uzun bağlam, sınıf ağırlığı ve Focal Loss denendi; adayı geçemedikleri için gerekçesiyle elendi.
+- LR zamanlayıcı, ikinci kanal, uzun bağlam, sınıf ağırlığı ve Focal Loss denendi; fayda göstermedikleri için gerekçesiyle elendi.
 - Tüm sonuçlar başka bir bilgisayarda **birebir yeniden üretildi**.
 """)
     with c2:
@@ -508,10 +790,11 @@ def conclusion():
     st.success("Teşekkürler · Sorular?")
 
 
-SECTIONS = [("1 · Problem ve amaç", problem), ("2 · Veri seti", dataset), ("3 · Ön işleme ve ayrım", preprocessing),
-            ("4 · Model mimarisi", architecture), ("5 · Eğitim ve erken durdurma", training),
-            ("6 · Deneyler ve elenenler", experiments), ("7 · Nihai model ve test", final_test),
-            ("8 · Canlı demo", demo), ("9 · Sonuç", conclusion)]
+SECTIONS = [("1 · Problem ve amaç", problem), ("2 · Yol haritası", roadmap), ("3 · Veri seti", dataset),
+            ("4 · Ön işleme ve ayrım", preprocessing), ("5 · Model mimarisi", architecture),
+            ("6 · Eğitim ve erken durdurma", training), ("7 · Deneyler ve elenenler", experiments),
+            ("8 · Deney ayrıntıları", details), ("9 · Nihai model ve test", final_test),
+            ("10 · Tekrarlanabilirlik", reproducibility), ("11 · Canlı demo", demo), ("12 · Sonuç", conclusion)]
 names = [n for n, _ in SECTIONS]
 st.session_state.setdefault("section", names[0])
 
@@ -530,3 +813,11 @@ st.markdown("---")
 p, _, n = st.columns([1, 4, 1])
 p.button("◀ Önceki", use_container_width=True, disabled=current == 0, on_click=move, args=(-1,))
 n.button("Sonraki ▶", use_container_width=True, disabled=current == len(names) - 1, on_click=move, args=(1,))
+if st.session_state.get("_shown_section") != st.session_state.section:
+    st.session_state._shown_section = st.session_state.section
+    import streamlit.components.v1 as components
+    components.html(
+        "<script>/* " + str(current) + " */ const d = window.parent.document;"
+        "for (const sel of ['[data-testid=\"stMain\"]', '[data-testid=\"stAppViewContainer\"]', 'section.main', '.main'])"
+        "{ const e = d.querySelector(sel); if (e) { e.scrollTop = 0; } } window.parent.scrollTo(0, 0);</script>",
+        height=0)

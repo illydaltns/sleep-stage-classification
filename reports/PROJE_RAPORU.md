@@ -68,7 +68,7 @@ Karar ölçütü her zaman ortalama doğrulama Macro-F1 oldu. Test kümesi hiçb
 | 05 | Tek bölüm CNN: tam veri / Wake kırpma / sınıf ağırlığı | 0,696 / 0,705 / 0,684 | Wake kırpma (E02) |
 | 06.1 | Bağlamsız / 5 bölüm LSTM bağlamı | 0,702 / 0,750 | Bağlam eklendi |
 | 06.3 | Dondurulmuş CNN + LSTM / uçtan uca (E06) | 0,762 / 0,768 | E06 |
-| 06.4 | Ek eğitim: sabit LR / ReduceLROnPlateau | 0,766 / 0,769 | Elendi |
+| 06.4 | Ek eğitim: sabit LR / ReduceLROnPlateau | 0,768 → 0,772 | Ek eğitim tutuldu; iki kol aynı ağırlığı seçti, zamanlayıcı elendi |
 | 06.5 | İkinci kanal Pz–Oz | 0,767 | Elendi |
 | 06.6 | Bağlam 5 / 10 bölüm | 0,7726 / 0,7734 | 5 bölüm korundu (fark gürültü düzeyinde, 2,4× yavaş) |
 | 06.7-A | Sınıf ağırlıklı kayıp | 0,765 | Elendi |
@@ -107,11 +107,17 @@ Ayrıntılar: [Aşama 07 raporu](ASAMA_07_RAPORU.md).
 
 ## 8. Sunum ve demo (Aşama 08)
 
-`streamlit run app/streamlit_app.py` komutu projenin tamamını anlatan 9 bölümlük sunumu açar. Canlı demo bir test gecesi seçtirir ve üç şey gösterir:
+`streamlit run app/streamlit_app.py` komutu projeyi anlatan 12 bölümlük sunumu açar. Bölümler: problem, yol haritası, veri, ön işleme, model, eğitim, deneyler, deney ayrıntıları, test, tekrarlanabilirlik, canlı demo ve sonuç.
 
-- Modelin ürettiği otomatik uyku raporu ve hipnogram, uzmanınkiyle karşılaştırmalı.
-- Seçilen hata türlerinden örnek bölümler.
-- Bu bölümlerin tahminleri, kilitli checkpoint ile canlı olarak yeniden hesaplanır.
+**Canlı demo.** Kullanıcı bir Sleep-EDF PSG dosyası (isteğe bağlı olarak hipnogramıyla) yükler ya da arşivden bir test gecesi seçer. Model tüm geceyi CPU'da yaklaşık 10 saniyede puanlar. Ekranda otomatik uyku raporu, evre süreleri ve hipnogram görünür. Hipnogram yüklendiyse sonuçlar uzmanınkiyle karşılaştırılır.
+
+**Kendi değerlerinizle deneme.** Kullanıcı gecenin bir anını (saat, dakika ve saniye) seçer. Ardından üç değeri değiştirip tahminin nasıl değiştiğini izler:
+
+- bağlam uzunluğu,
+- sinyal genliği,
+- eklenen gürültü.
+
+Demo, projenin kendi EDF okuyucusunu kullanır. Bir test gecesinde canlı tahminler kayıtlı test tahminleriyle 2.700 bölümün 2.700'ünde aynı çıktı.
 
 ## 9. Tekrarlanabilirlik
 

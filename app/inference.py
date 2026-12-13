@@ -96,3 +96,69 @@ def predict(rows, position):
         logits = model()(torch.from_numpy(x), torch.from_numpy(mask))
         probs = torch.softmax(logits, 1)[0].numpy()
     return probs, len(ids)
+
+
+# ------------------------------------------------------------------ whole-night EDF scoring (demo input)
+RAW = next((d for d in (ROOT / "data/raw/sleep_edf", ROOT.parents[1] / "data/raw/sleep_edf") if d.is_dir()),
+           ROOT / "data/raw/sleep_edf")
+STAGE = {"Sleep stage W": 0, "Sleep stage 1": 1, "Sleep stage 2": 2, "Sleep stage 3": 3,
+         "Sleep stage 4": 3, "Sleep stage R": 4}
+
+
+def archive_pair(recording):
+    """PSG and hypnogram EDF of a Sleep-EDF night in the local raw archive, if present."""
+    psg = sorted(RAW.glob(f"{recording}*-PSG.edf"))
+    hyp = sorted(RAW.glob(f"{recording[:6]}*-Hypnogram.edf"))
+    return (psg[0] if psg else None), (hyp[0] if hyp else None)
+
+
+def read_night(psg, hyp=None):
+    """Raw Fpz-Cz epochs (uV), per-epoch signal validity and optional expert labels (-1 = unscored).
+
+    Uses the project's own EDF reader, so the calibration and 30 s grid match training exactly."""
+    from prepare_dataset import read_signal_epochs
+    from validate_dataset import header, inspect_pair
+    from dataset_inventory import epoch_grid
+
+    info = header(psg)
+    chunks, valid = [], []
+    for _, data, _, ok in read_signal_epochs(psg, channels=("EEG Fpz-Cz",), info=info):
+        chunks.append(data[:, 0])
+        valid.append(ok)
+    x, ok = np.concatenate(chunks), np.concatenate(valid)
+    labels = None
+    if hyp is not None:
+        _, annotations = inspect_pair(psg, hyp)
+        grid, _, _ = epoch_grid(info["duration_seconds"], annotations)
+        labels = np.array([STAGE.get(g, -1) for g in grid[:len(x)]], dtype=np.int64)
+    return x, ok, labels
+
+
+def context_mask(ok, position, length=5):
+    """Causal context ending at `position` inside one night: consecutive signal-valid epochs."""
+    idx = [position]
+    for back in range(1, length):
+        p = position - back
+        if p < 0 or not ok[p]:
+            break
+        idx.insert(0, p)
+    return idx
+
+
+def predict_epochs(x, ok, positions, length=5, transform=None):
+    """Class probabilities for target epochs `positions` of one night (raw uV array `x`)."""
+    mean, std = normalization()
+    out = np.zeros((len(positions), 5), dtype=np.float32)
+    for start in range(0, len(positions), 512):
+        batch = positions[start:start + 512]
+        xb = np.zeros((len(batch), 5, 1, 3000), dtype=np.float32)
+        mb = np.zeros((len(batch), 5), dtype=bool)
+        for i, p in enumerate(batch):
+            ids = context_mask(ok, int(p), length)
+            for k, q in enumerate(ids, start=5 - len(ids)):
+                sig = x[q] if transform is None else transform(x[q], q == p)
+                xb[i, k, 0] = (sig - mean) / std
+                mb[i, k] = True
+        with torch.inference_mode():
+            out[start:start + len(batch)] = torch.softmax(model()(torch.from_numpy(xb), torch.from_numpy(mb)), 1).numpy()
+    return out
