@@ -18,6 +18,9 @@ LABELS = ["W", "N1", "N2", "N3", "REM"]
 NAMES = {"W": "Uyanıklık", "N1": "N1 · hafif uyku", "N2": "N2 · uyku", "N3": "N3 · derin uyku", "REM": "REM"}
 STAGE_COLORS = {"W": "#FFB000", "N1": "#FE6100", "N2": "#22A884", "N3": "#3FA9F5", "REM": "#DC267F"}
 ORANGE, GREEN, SKY, MAGENTA, AMBER, GREY = "#FF8C42", "#22A884", "#7FC8F8", "#DC267F", "#FFB000", "#C9C9C9"
+BAND_KEYS = ["delta", "theta", "alpha", "sigma", "beta", "gamma"]
+BAND_NAMES = {"delta": "delta 0,5–4 Hz", "theta": "theta 4–8 Hz", "alpha": "alfa 8–12 Hz", "sigma": "sigma 12–15 Hz",
+              "beta": "beta 15–30 Hz", "gamma": "gama 30–50 Hz"}
 
 st.set_page_config(page_title="EEG ile uyku evresi sınıflandırma", page_icon="🌙", layout="wide")
 st.markdown("""
@@ -121,7 +124,7 @@ ve bunu **hiç görmediği kişiler** üzerinde dürüstçe ölçmek.
 def dataset():
     st.header("Veri seti: Sleep-EDF Expanded (Sleep Cassette)")
     st.markdown("""
-- PhysioNet'te açık veri: **78 kişi, 153 gece, 306 EDF dosyası** (≈ 3.470 saat kayıt).
+- PhysioNet'te **kamuya açık** veri seti (Kemp ve ark., 2000): **78 kişi, 153 gece, 306 EDF dosyası** (≈ 3.470 saat kayıt).
 - Kullandığımız kanal: **EEG Fpz–Cz, 100 Hz** → her 30 sn'lik bölüm **3.000 örnek**.
 - Uzman etiketleri: W, N1, N2, N3/N4 (→ **N3** olarak birleştirildi), REM. Hareket ve puanlanmamış bölümler çıkarıldı.
 """)
@@ -174,15 +177,12 @@ def preprocessing():
 4. **Nedensel bağlam:** her hedef bölüm için aynı gecenin **önceki 4 bölümü** de modele verilir (toplam 150 sn). Gece başında eksik bağlam maskelenir; **gelecek bölüm hiç kullanılmaz**.
 """)
     st.info("Test kümesi, model ve protokol kilitlenene kadar tamamen kapalı tutuldu (Aşama 07).")
-    with st.expander("Neden 12 kişilik tek test kümesi, neden çapraz doğrulama (k-fold) yok?"):
+    with st.expander("Neden 12 kişilik tek test kümesi? Çapraz doğrulama yapıldı mı?"):
         st.markdown("""
-- **Ayrım rastgele değil, dengeli:** 54/12/12 kişiler yaş grubu, gece sayısı ve evre dağılımı dengelenecek şekilde
-  6.000 denemeyle seçildi; 12 kişi verinin ≈ %15'i (24 gece, 65.377 bölüm).
-- **Hesaplama bütçesi:** her eğitim dizüstü CPU'da ≈ 20–60 dk; her karar zaten 3 seed ile verildi.
-  4 katlı çapraz doğrulama bunu 4 ile çarpardı. Planda "bütçe uygunsa 4 dış kat" seçeneği vardı, bütçe yetmediği için yapılmadı.
-- **Seed tekrarı** modelin rastgele başlangıca duyarlılığını ölçüyor (test SS ±0,003), fakat **kişi seçimine
-  duyarlılığı ölçmüyor**: kişi bazında test Macro-F1 0,54–0,83 arasında değişiyor.
-- Bu yüzden test sonucunu tek bir tahmin olarak raporluyoruz; kişi bazlı çapraz doğrulama ilk gelecek çalışma maddesi.
+- **Ana protokol tek, dengeli bir ayrım:** 54/12/12 kişiler yaş grubu, gece sayısı ve evre dağılımı dengelenecek
+  şekilde 6.000 denemeyle seçildi. Bütün model kararları 12 doğrulama kişisiyle verildi; test bir kez açıldı.
+- **Ek olarak 4 katlı kişi bazlı çapraz doğrulama** yapıldı (bkz. *Ek deneyler*). Bu ayrı bir deneydir:
+  orijinal test kişileri bazı katlarda eğitime girer, bu yüzden resmi test sonucunun yerine geçmez.
 """)
 
 
@@ -323,15 +323,17 @@ def final_test():
     st.header("Nihai model ve bağımsız test")
     st.markdown(f"""
 **Nihai model: E06 c5, seed {seed}** — tek kanal Fpz–Cz, 150 sn nedensel bağlam.
-Seçim kuralı (testten önce kilitlendi): üç adaydan **doğrulama Macro-F1'ı en yüksek** olan ({fmt(val['macro_f1'], 4)}).
-Test kümesi **12 yeni kişi, 24 gece, {res['test_counts']['epochs']:,} bölüm** — yalnız bir kez değerlendirildi.
+**Nihai checkpoint testten önce seçildi:** kural kilit dosyasında yazılı (üç adaydan **doğrulama Macro-F1'ı en
+yüksek** olan, {fmt(val['macro_f1'], 4)}) ve değerlendirme betiği teste dokunmadan önce bunu denetler.
+Diğer iki checkpoint, önceden tanımlanan **ikincil seed karşılaştırmasında** değerlendirildi; seçimi değiştiremezdi.
+Test kümesi **12 yeni kişi, 24 gece, {res['test_counts']['epochs']:,} bölüm** — tek bir koşuda değerlendirildi.
 """.replace("65,377", "65.377"))
     c1, c2, c3, c4 = st.columns(4)
     with c1: card(fmt(test["macro_f1"]), "Test Macro-F1", "pink")
     with c2: card(fmt(test["accuracy"]), "Test accuracy")
     with c3: card(fmt(test["kappa"]), "Cohen κ (uzmanla uyum)", "green")
     s = res["three_seed_test_summary"]["macro_f1"]
-    with c4: card(f"{fmt(s['mean'])} ± {fmt(s['sd'])}", "3 seed test ortalaması", "sky")
+    with c4: card(f"{fmt(s['mean'])} ± {fmt(s['sd'])}", "ikincil: 3 seed ortalaması", "sky")
     c1, c2 = st.columns([1, 1])
     cm = np.asarray(test["confusion"], dtype=float)
     rates = cm / cm.sum(1, keepdims=True)
@@ -361,7 +363,7 @@ Test kümesi **12 yeni kişi, 24 gece, {res['test_counts']['epochs']:,} bölüm*
     st.markdown("""
 - **W** neredeyse kusursuz (F1 0,98). **N2** iyi (0,81).
 - **N1 en zor evre** (0,47): gerçek N1'lerin üçte biri N2 sanılıyor — N1 bir geçiş evresi, uzmanlar da en az bunda anlaşıyor.
-- Doğrulamadan teste ≈ 0,04 düşüş: **yeni kişilere genellemenin** beklenen bedeli. Doğrulamada en iyi seed testte de en iyi çıktı.
+- Doğrulamadan teste ≈ 0,04 düşüş: **yeni kişilere genellemenin** beklenen bedeli.
 """)
     people = pd.DataFrame(test["participants"])
     bars = alt.Chart(people).mark_bar(color=ORANGE).encode(
@@ -523,6 +525,7 @@ def demo():
     st.markdown("---")
     st.subheader("🎛️ Kendi değerlerinizle deneyin")
     st.markdown("Gecenin bir anını seçin, sinyali değiştirin ve modelin kararının nasıl değiştiğini görün.")
+    st.caption("Değiştirilmiş girdilerle üretilen tahminler yalnız gösterim içindir; resmi test skoruna dahil değildir.")
     max_min = len(x) // 2 - 1
     default = int(lo * 60 + 60) if ref else max_min // 2
     c1, c2, c3, c4 = st.columns(4)
@@ -577,6 +580,26 @@ def demo():
         st.info("Bağlam kısalınca model önceki bölümlerden gelen bilgiyi kaybeder; eğitimdeki ayar 5 bölümdür (150 sn).")
     elif gain != 1.0:
         st.info("Genlik değişince yavaş dalgaların büyüklüğü değişir; N3 kararı özellikle genliğe duyarlıdır.")
+
+    st.subheader("🔍 Bu kararı hangi frekans bandı belirledi? (SHAP, orijinal sinyal)")
+    phi, p_full, p_empty = inference.explain_epoch(x, ok, position)
+    k = int(p_full.argmax())
+    sh = pd.DataFrame({"bant": [BAND_NAMES[b] for b in BAND_KEYS], "katkı": phi[:, k]})
+    bars = alt.Chart(sh).mark_bar(cornerRadiusEnd=5).encode(
+        y=alt.Y("bant:N", sort=[BAND_NAMES[b] for b in BAND_KEYS], title=None, axis=alt.Axis(labelLimit=260)),
+        x=alt.X("katkı:Q", title=f"{LABELS[k]} olasılığına katkı"),
+        color=alt.condition("datum.katkı > 0", alt.value(GREEN), alt.value("#F7A1C4")))
+    txt = alt.Chart(sh).mark_text(align="left", dx=6, fontSize=16, color="#000000").encode(
+        y=alt.Y("bant:N", sort=[BAND_NAMES[b] for b in BAND_KEYS]), x="katkı:Q", text=alt.Text("katkı:Q", format="+.2f"))
+    c1, c2 = st.columns([3, 2])
+    with c1: st.altair_chart(chart(bars + txt, 300))
+    with c2: st.markdown(f"""
+Model bu bölüme **{NAMES[LABELS[k]]}** dedi (%{p_full[k] * 100:.0f}).
+
+- Her bant tek tek ve birlikte çıkarılarak **64 durum** denendi; katkılar kesin Shapley değerleridir.
+- Yeşil bant kararı **destekliyor**, pembe bant **zayıflatıyor**.
+- Tüm bantlar çıkarılınca bu olasılık %{p_empty[k] * 100:.0f}; katkıların toplamı aradaki farka eşittir.
+""")
 
 
 # ---------------------------------------------------------------- ek bölümler
@@ -715,25 +738,164 @@ def details():
 """)
 
 
+def extra():
+    st.header("Ek deneyler: modeli başka açılardan sınamak")
+    st.info("Bu deneyler nihai modeli ve resmi test sonucunu (0,737) **değiştirmez**; Streamlit ve demo kilitli modeli kullanır.")
+    tabs = st.tabs(["4 katlı çapraz doğrulama", "Klasik modelle karşılaştırma", "Hiperparametre taraması"])
+    cv = read_csv("experiments/cnn_lstm_cv_rep/folds.csv")
+    bl = read_csv("experiments/baseline_cv_rep/folds.csv")
+    with tabs[0]:
+        c1, c2, c3 = st.columns(3)
+        with c1: card(f"{fmt(cv.macro_f1.mean())} ± {fmt(cv.macro_f1.std())}", "Macro-F1 · 4 test katı ortalaması", "pink")
+        with c2: card(fmt(cv.accuracy.mean()), "accuracy")
+        with c3: card(fmt(cv.kappa.mean()), "Cohen κ", "green")
+        table = cv[["fold", "test_subjects", "test_epochs", "epochs_trained", "macro_f1", "accuracy", "kappa"]].copy()
+        table.columns = ["Kat", "Test kişisi", "Test bölümü", "Eğitilen epoch", "Macro-F1", "Accuracy", "κ"]
+        st.dataframe(table.style.format({"Macro-F1": "{:.3f}", "Accuracy": "{:.3f}", "κ": "{:.3f}",
+                                         "Test bölümü": "{:,}"}), hide_index=True, use_container_width=True)
+        st.markdown("""
+**Nasıl yapıldı?** 78 kişinin hepsi 4 kata ayrıldı. Her katta 19–20 kişi test, kalanlardan 10 kişi erken durdurma
+için iç doğrulama, 48–49 kişi eğitim oldu. Modeller **sıfırdan** başladı; normalizasyon her katta yalnız o katın
+eğitim kişilerinden hesaplandı. Bütçe kısaltıldı (en fazla 5 epoch, sabır 2).
+
+**Nasıl yorumlanmalı?** Katlar arası fark küçük (SS 0,008): sonuç kişi seçimine fazla duyarlı değil.
+Ancak bu **ayrı bir deneydir**: orijinal 12 test kişisi bazı katlarda eğitime girer ve E06 c5 tarifi seçilirken
+kullanılan 12 doğrulama kişisi bazı test katlarında yer alır. Bu yüzden 0,768 resmi test sonucunun yerine geçmez;
+iki sayı farklı ayrım ve bütçelerden geldiği için birbiriyle doğrudan kıyaslanmaz.
+""")
+    with tabs[1]:
+        rows = []
+        for name, t in (("CNN–LSTM", cv), ("Klasik model", bl)):
+            rows.append({"model": name, "ölçüt": "Macro-F1", "değer": t.macro_f1.mean()})
+            rows += [{"model": name, "ölçüt": c, "değer": t[f"{c}_f1"].mean()} for c in LABELS]
+        frame = pd.DataFrame(rows)
+        models = ["CNN–LSTM", "Klasik model"]
+        bars = alt.Chart(frame).mark_bar().encode(
+            x=alt.X("ölçüt:N", sort=["Macro-F1"] + LABELS, title=None, axis=alt.Axis(labelAngle=0)),
+            xOffset=alt.XOffset("model:N", sort=models), y=alt.Y("değer:Q", title="F1 (4 kat ort.)", scale=alt.Scale(domain=[0, 1.05])),
+            color=alt.Color("model:N", sort=models, scale=alt.Scale(domain=models, range=[ORANGE, SKY]),
+                            legend=alt.Legend(orient="top", title=None)))
+        txt = alt.Chart(frame).mark_text(dy=-11, fontSize=14, color="#000000").encode(
+            x=alt.X("ölçüt:N", sort=["Macro-F1"] + LABELS), xOffset=alt.XOffset("model:N", sort=models),
+            y="değer:Q", text=alt.Text("değer:Q", format=".2f"))
+        paired = read_csv("experiments/cnn_lstm_cv_rep/paired_vs_baseline.csv")
+        better = int((paired.macro_f1_cnn_lstm > paired.macro_f1_baseline).sum())
+        dots = alt.Chart(paired).mark_circle(size=90, color=ORANGE, stroke="#555555", strokeWidth=1).encode(
+            x=alt.X("macro_f1_baseline:Q", title="Klasik model Macro-F1", scale=alt.Scale(domain=[0.3, 0.9])),
+            y=alt.Y("macro_f1_cnn_lstm:Q", title="CNN–LSTM Macro-F1", scale=alt.Scale(domain=[0.3, 0.9])),
+            tooltip=["subject", alt.Tooltip("macro_f1_cnn_lstm:Q", format=".3f"), alt.Tooltip("macro_f1_baseline:Q", format=".3f")])
+        diag = alt.Chart(pd.DataFrame({"a": [0.3, 0.9]})).mark_line(color="#F7A1C4", strokeDash=[8, 5], strokeWidth=3).encode(
+            x="a:Q", y="a:Q")
+        c1, c2 = st.columns([3, 2])
+        with c1: st.altair_chart(chart(bars + txt, 360))
+        with c2: st.altair_chart(chart((dots + diag).properties(title=f"{better}/78 kişide CNN–LSTM üstün"), 360))
+        st.markdown(f"""
+**Klasik model:** her bölümden elle 20 özellik (6 bandın gücü, Hjorth parametreleri, genlik istatistikleri),
+aynı 5 bölümlük geçmiş bağlam, çok sınıflı lojistik regresyon; aynı katlar, aynı iç doğrulama ve aynı test kuralları.
+
+**Sonuç:** CNN–LSTM {fmt(cv.macro_f1.mean())}, klasik model {fmt(bl.macro_f1.mean())}. Kişi başına ortalama fark
++0,125, eşleştirilmiş Wilcoxon testi p = 2,9·10⁻¹⁴. En büyük fark **N1** (0,44 vs 0,25) ve **REM** (0,77 vs 0,54):
+elle seçilen bant güçleri bu evrelerin örüntülerini yakalamakta zorlanıyor.
+""")
+    with tabs[2]:
+        path = ROOT / "experiments/hparam_sweep_rep/summary.csv"
+        if not path.is_file():
+            st.warning("Hiperparametre taraması henüz tamamlanmadı; sonuçlar bitince burada görünecek.")
+        else:
+            summ = read_csv("experiments/hparam_sweep_rep/summary.csv")
+            curves = read_csv("experiments/hparam_sweep_rep/curves.csv")
+            show = summ[["arm", "learning_rate", "hidden_size", "dropout", "parameters", "best_val_macro_f1",
+                         "final_train_loss", "final_val_loss"]].copy()
+            show.columns = ["Kol", "Öğrenme oranı", "LSTM boyutu", "Dropout", "Parametre", "En iyi doğr. Macro-F1",
+                            "Son eğitim kaybı", "Son doğr. kaybı"]
+            st.dataframe(show.style.format({"Öğrenme oranı": "{:g}", "Dropout": "{:g}", "Parametre": "{:,}",
+                                            "En iyi doğr. Macro-F1": "{:.4f}", "Son eğitim kaybı": "{:.3f}",
+                                            "Son doğr. kaybı": "{:.3f}"}),
+                         hide_index=True, use_container_width=True)
+            long = curves.melt(id_vars=["arm", "epoch"], value_vars=["train_loss", "val_loss"], var_name="küme",
+                               value_name="kayıp").replace({"train_loss": "eğitim", "val_loss": "doğrulama"})
+            lines = alt.Chart(long).mark_line(point=True, strokeWidth=3).encode(
+                x=alt.X("epoch:O", axis=alt.Axis(labelAngle=0)), y=alt.Y("kayıp:Q", scale=alt.Scale(zero=False)),
+                color=alt.Color("küme:N", scale=alt.Scale(domain=["eğitim", "doğrulama"], range=[ORANGE, SKY]),
+                                legend=alt.Legend(orient="top", title=None)),
+                facet=alt.Facet("arm:N", columns=4, title=None, header=alt.Header(labelFontSize=18, labelColor="#000000")))
+            st.subheader("Öğrenme eğrileri (her kol)")
+            st.altair_chart(chart(lines.properties(width=230, height=170), None))
+            st.markdown("""
+**Nasıl yapıldı?** Öğrenme oranı, LSTM boyutu ve dropout referansın (1e-3, 32, 0,15) çevresinde **tek tek**
+değiştirildi; orijinal 54/12 ayrımı, tek seed, 3 epoch. Bu, sınırlı bir **duyarlılık deneyidir**; nihai model buna
+göre değiştirilmedi. Doğrulama kaybının eğitim kaybından düşük olması beklenen bir durumdur: eğitim kümesinde
+kolay W bölümleri kırpıldı (Wake30) ve dropout yalnız eğitimde açıktır.
+""")
+
+
+def explainability():
+    st.header("Açıklanabilirlik: model neye bakıyor? (SHAP)")
+    st.markdown("""
+**Yöntem.** EEG'yi uzmanların kullandığı 6 frekans bandına ayırdık. Bir bandı "çıkarmak", o bandın frekanslarını
+5 bağlam bölümünün hepsinden silmek demek. 6 bandın **64 olası alt kümesinin hepsi** denendiği için Shapley
+değerleri yaklaşık değil, **kesin**. Her bölümde katkıların toplamı, "tüm bantlar" ile "hiç bant yok" arasındaki
+olasılık farkına eşit çıktı.
+""")
+    choice = st.radio("Açıklanan model", ["Nihai model (demodaki) · 12 doğrulama kişisi, 400 bölüm",
+                                         "4 katlı çapraz doğrulama modelleri · katın test kişileri, 800 bölüm"],
+                      horizontal=True)
+    path = ("experiments/shap_final_model/mean_shap_by_class.csv" if choice.startswith("Nihai")
+            else "experiments/shap_cv_rep/mean_shap_by_class.csv")
+    table = read_csv(path).set_index("label")
+    short = {"delta": "delta", "theta": "theta", "alpha": "alfa", "sigma": "sigma", "beta": "beta", "gamma": "gama"}
+    heat = pd.DataFrame([{"evre": e, "bant": short[b], "aralık": BAND_NAMES[b], "katkı": table.loc[e, b]}
+                         for e in LABELS for b in BAND_KEYS])
+    order = [short[b] for b in BAND_KEYS]
+    base = alt.Chart(heat).encode(x=alt.X("bant:N", sort=order, title=None, axis=alt.Axis(labelAngle=0)),
+                                  y=alt.Y("evre:N", sort=LABELS, title="Uzman etiketi"))
+    rect = base.mark_rect(stroke="#FFFFFF", strokeWidth=2).encode(
+        color=alt.Color("katkı:Q", scale=alt.Scale(domain=[-0.8, 0, 0.8], range=["#F7A1C4", "#FFFFFF", "#7BD389"]),
+                        legend=alt.Legend(title="katkı")))
+    txt = base.mark_text(fontSize=20, color="#000000").encode(text=alt.Text("katkı:Q", format="+.2f"))
+    c1, c2 = st.columns([3, 2])
+    with c1:
+        st.subheader("Her bandın, doğru evrenin olasılığına ortalama katkısı")
+        st.altair_chart(chart((rect + txt).properties(width=560), 400))
+        st.caption("Bantlar: delta 0,5–4 · theta 4–8 · alfa 8–12 · sigma 12–15 · beta 15–30 · gama 30–50 Hz")
+    with c2:
+        st.markdown("""
+**Ne görüyoruz?**
+- **N3 → delta** (≈ +0,77): derin uyku yavaş dalgalarla tanımlanır.
+- **N2 → delta + sigma**: sigma (12–15 Hz) uyku iğciklerinin bandıdır.
+- **REM → theta** (≈ +0,45–0,49).
+- **W → alfa, beta, gama** ve bir miktar delta; delta katkısı alın elektrodundaki göz hareketlerinden
+  gelebilir (olası açıklama, bu analizle kanıtlanmadı).
+- **N1** için baskın bir bant yok: modelin N1'de zayıf olmasıyla uyumlu.
+
+**Sınır:** SHAP modelin hangi bantlara dayandığını gösterir; kararın klinik olarak doğru olduğunu tek başına kanıtlamaz.
+İki model grubunun deseni aynı çıktı.
+""")
+    st.caption("Canlı demoda seçtiğiniz her bölüm için aynı açıklama anında hesaplanır.")
+
+
 def reproducibility():
     st.header("Tekrarlanabilirlik ve hesaplama maliyeti")
-    c1, c2, c3, c4 = st.columns(4)
+    c1, c2, c3, c4, c5 = st.columns(5)
     with c1: card("306 / 306", "EDF dosyası SHA-256 ile doğrulandı")
-    with c2: card("100 / 100", "06.3 ağırlık özeti yeniden üretildi", "green")
-    with c3: card("3 / 3", "nihai aday doğrulama skoru birebir aynı", "sky")
-    with c4: card("2.700 / 2.700", "EDF'den canlı tahmin = kayıtlı test tahmini", "pink")
+    with c2: card("100 / 100", "06.3 çıktı dosyasının SHA-256 özeti eşleşti", "green")
+    with c3: card("12 / 12", "06.3 ağırlığı (6 koşu × en iyi/son) yüklenip çalıştırıldı", "green")
+    with c4: card("3 / 3", "nihai aday doğrulama skoru birebir aynı", "sky")
+    with c5: card("2.700 / 2.700", "EDF'den canlı tahmin = kayıtlı test tahmini", "pink")
     st.markdown("""
-**Bağımsız tekrar.** Veriyi ham EDF'lerden yeniden indirip hazırladık ve LR deneyini (06.4) **sıfırdan, başka bir
-bilgisayarda** 10 epoch'a kadar yeniden koşturduk. Kontrol ettiğimiz seed'lerde (20261211, 20261212) ilk 5 epoch'un doğrulama skorları önceki koşularla **birebir aynı** çıktı
-(deterministik eğitim).
+**Ek karşılaştırma (farklı protokol).** 06.4'te ek eğitim, 06.3'ün 5. epoch ağırlıklarından yeni bir AdamW ile
+devam ediyordu. Biz aynı soruyu **sıfırdan 10 epoch** eğitimle, başka bir bilgisayarda sorduk. Kontrol edilen seed'lerde
+(20261211, 20261212) ilk 5 epoch 06.3 koşularıyla **birebir aynı** çıktı (deterministik eğitim).
 """)
     rep = pd.DataFrame({"Seed": ["20261210", "20261211", "20261212", "Ortalama"],
                         "Sabit LR (C10)": ["0,7630", "0,7689", "0,7743", "0,7687 ± 0,0057"],
-                        "ReduceLROnPlateau (P10)": ["0,7676", "0,7689", "0,7743", "0,7703 ± 0,0036"]})
+                        "ReduceLROnPlateau (P10)": ["0,7676", "0,7689", "0,7743", "0,7703 ± 0,0036"],
+                        "Fpz–Cz + Pz–Oz (D2)": ["0,7655", "0,7674", "0,7597", "0,7642 ± 0,0040"]})
     st.table(rep.set_index("Seed"))
     st.markdown("""
-Sonuç aynı: plateau ile sabit LR arasındaki fark (0,7703 vs 0,7687) seed'ler arası oynamanın içinde →
-LR zamanlayıcının belirgin bir faydası yok; 06.4 kararı bağımsız olarak doğrulandı.
+Farklı başlangıç protokolünde de aynı kararlar desteklendi: plateau ile sabit LR arasındaki fark seed'ler arası
+oynamanın içinde (plateau, 2 epoch üst üste iyileşme olmazsa LR'yi yarıya indirir); ikinci kanal bu ayarlarda tek
+kanalı geçmedi.
 
 **Maliyet.** Tüm eğitimler GPU olmadan, dizüstü CPU'da (4 iş parçacığı) yapıldı. Bir E06 epoch'u ≈ 3–4 dakika;
 06.6'daki bağlam karşılaştırması tek başına ≈ 2 saat CPU sürdü. Model küçük olduğu için bir gecenin
@@ -751,17 +913,19 @@ def conclusion():
 - Hiç görülmemiş 12 kişide **Macro-F1 0,737, accuracy 0,90, κ 0,80**.
 - Her karar 3 seed ile, **yalnız doğrulamada** verildi; test bir kez kullanıldı.
 - LR zamanlayıcı, ikinci kanal, uzun bağlam, sınıf ağırlığı ve Focal Loss denendi; fayda göstermedikleri için gerekçesiyle elendi.
-- Tüm sonuçlar başka bir bilgisayarda **birebir yeniden üretildi**.
+- Nihai adayın doğrulama skorları başka bir bilgisayarda **birebir yeniden üretildi**.
+- Ek deneyler: 4 katlı çapraz doğrulama (0,768 ± 0,008), klasik modele karşı 78 kişinin 76'sında üstünlük, SHAP ile bant düzeyinde açıklama.
 """)
     with c2:
         st.subheader("⚠️ Sınırlılıklar")
         st.markdown("""
 - **N1** hâlâ zayıf (F1 0,47).
 - Tek kanal ve tek veri seti (Sleep Cassette, sağlıklı yetişkinler).
-- Test yalnız 12 kişi; Macro-F1 kişiye göre 0,54–0,83 arasında değişiyor.
+- Resmi test yalnız 12 kişi; Macro-F1 kişiye göre 0,54–0,83 arasında değişiyor.
+- Çapraz doğrulama kısaltılmış bütçeyle yapıldı ve tarif seçiminde kullanılan doğrulama kişileri bazı test katlarında yer alıyor.
 - **Klinik kullanım için değil**, ders/araştırma gösterimi.
 
-**Gelecek:** kişi bazlı çapraz doğrulama, daha çok kanal ve veri seti, N1 için hedefli yöntemler, gerçek zamanlı akış.
+**Gelecek:** tam bütçeli iç içe çapraz doğrulama, daha çok kanal ve veri seti, N1 için hedefli yöntemler, gerçek zamanlı akış.
 """)
     st.success("Teşekkürler · Sorular?")
 
@@ -770,7 +934,8 @@ SECTIONS = [("1 · Problem ve amaç", problem), ("2 · Veri seti", dataset),
             ("3 · Ön işleme ve ayrım", preprocessing), ("4 · Model mimarisi", architecture),
             ("5 · Eğitim ve erken durdurma", training), ("6 · Deneyler ve elenenler", experiments),
             ("7 · Deney ayrıntıları", details), ("8 · Nihai model ve test", final_test),
-            ("9 · Tekrarlanabilirlik", reproducibility), ("10 · Canlı demo", demo), ("11 · Sonuç", conclusion)]
+            ("9 · Ek deneyler", extra), ("10 · Açıklanabilirlik (SHAP)", explainability),
+            ("11 · Tekrarlanabilirlik", reproducibility), ("12 · Canlı demo", demo), ("13 · Sonuç", conclusion)]
 names = [n for n, _ in SECTIONS]
 st.session_state.setdefault("section", names[0])
 

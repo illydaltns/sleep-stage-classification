@@ -14,7 +14,7 @@ import pandas as pd
 import torch
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT / "src/training"), str(ROOT / "src/data_processing")]
+sys.path[:0] = [str(ROOT / "src/training"), str(ROOT / "src/data_processing"), str(ROOT / "src/evaluation")]
 LABELS = ["W", "N1", "N2", "N3", "REM"]
 SIGNAL = ROOT / "data/processed/eeg.npy"
 
@@ -162,3 +162,16 @@ def predict_epochs(x, ok, positions, length=5, transform=None):
         with torch.inference_mode():
             out[start:start + len(batch)] = torch.softmax(model()(torch.from_numpy(xb), torch.from_numpy(mb)), 1).numpy()
     return out
+
+
+def explain_epoch(x, ok, position, length=5):
+    """Exact band SHAP of the locked model for one target epoch (same causal context as predict_epochs)."""
+    import band_shap
+    mean, std = normalization()
+    raw = np.zeros((5, 3000), dtype=np.float64)
+    valid = np.zeros(5, dtype=bool)
+    ids = context_mask(ok, int(position), length)
+    for k, q in enumerate(ids, start=5 - len(ids)):
+        raw[k] = x[q]
+        valid[k] = True
+    return band_shap.explain(model(), raw, valid, mean, std)
