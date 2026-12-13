@@ -174,6 +174,16 @@ def preprocessing():
 4. **Nedensel bağlam:** her hedef bölüm için aynı gecenin **önceki 4 bölümü** de modele verilir (toplam 150 sn). Gece başında eksik bağlam maskelenir; **gelecek bölüm hiç kullanılmaz**.
 """)
     st.info("Test kümesi, model ve protokol kilitlenene kadar tamamen kapalı tutuldu (Aşama 07).")
+    with st.expander("Neden 12 kişilik tek test kümesi, neden çapraz doğrulama (k-fold) yok?"):
+        st.markdown("""
+- **Ayrım rastgele değil, dengeli:** 54/12/12 kişiler yaş grubu, gece sayısı ve evre dağılımı dengelenecek şekilde
+  6.000 denemeyle seçildi; 12 kişi verinin ≈ %15'i (24 gece, 65.377 bölüm).
+- **Hesaplama bütçesi:** her eğitim dizüstü CPU'da ≈ 20–60 dk; her karar zaten 3 seed ile verildi.
+  4 katlı çapraz doğrulama bunu 4 ile çarpardı. Planda "bütçe uygunsa 4 dış kat" seçeneği vardı, bütçe yetmediği için yapılmadı.
+- **Seed tekrarı** modelin rastgele başlangıca duyarlılığını ölçüyor (test SS ±0,003), fakat **kişi seçimine
+  duyarlılığı ölçmüyor**: kişi bazında test Macro-F1 0,54–0,83 arasında değişiyor.
+- Bu yüzden test sonucunu tek bir tahmin olarak raporluyoruz; kişi bazlı çapraz doğrulama ilk gelecek çalışma maddesi.
+""")
 
 
 def architecture():
@@ -570,40 +580,6 @@ def demo():
 
 
 # ---------------------------------------------------------------- ek bölümler
-ROADMAP = [
-    ("01", "Problem ve kapsam", "Görev, sınıflar, değerlendirme ölçütü (Macro-F1)"),
-    ("02", "Veri indirme ve denetim", "306 EDF, SHA-256 doğrulama, etiket hizası"),
-    ("03", "Ön işleme", "30 sn bölümler, kalite kapısı, kişi bazlı 54/12/12 ayrım, normalizasyon"),
-    ("04", "Pilot CNN", "Tek bölüm, küçük alt küme: hattın uçtan uca çalıştığı görüldü"),
-    ("05", "CNN deneyleri", "Wake kırpma / sınıf ağırlığı; 3 seed tekrarı"),
-    ("06", "CNN–LSTM", "Bağlam, uçtan uca eğitim, LR, kanal, bağlam uzunluğu, kayıp fonksiyonu"),
-    ("07", "Nihai model + test", "Protokol kilidi, tek seferlik bağımsız test"),
-    ("08", "Sunum ve demo", "Bu uygulama: EDF yükle → otomatik hipnogram ve rapor"),
-    ("09", "Rapor ve devir", "Proje raporu, model kartı, tekrarlanabilirlik"),
-]
-
-
-def roadmap():
-    st.header("Projenin yol haritası: 9 aşama")
-    st.markdown("Her aşama bir rapor, kod ve sonuç dosyasıyla kapandı; bir sonraki aşama ancak öncekinin kararı "
-                "**yalnız doğrulama kümesinde** verildikten sonra başladı.")
-    tones = ["", "sky", "green", "pink"]
-    for row in range(3):
-        cols = st.columns(3)
-        for col, (num, title, body) in zip(cols, ROADMAP[row * 3:row * 3 + 3]):
-            with col:
-                tone = tones[int(num) % 4]
-                st.markdown(f'<div class="card {tone}"><div style="font-size:30px;font-weight:700">Aşama {num}</div>'
-                            f'<div style="font-size:22px;font-weight:700">{title}</div>'
-                            f'<div class="small">{body}</div></div>', unsafe_allow_html=True)
-    st.markdown("""
-**Çalışma kuralları**
-- Her karar **3 seed** ile tekrarlandı (rastgelelikten kaynaklanan şans eseri farkları ayırmak için).
-- Test kümesi Aşama 07'ye kadar **hiç açılmadı**; tüm seçimler 12 doğrulama kişisiyle yapıldı.
-- Her koşunun ağırlıkları SHA-256 özetleriyle kaydedildi; sonuçlar başka bir bilgisayarda yeniden üretilebiliyor.
-""")
-
-
 def seed_chart(frame, value, arms, colors, title, domain, baseline=None, fmt_=".3f"):
     frame = frame.assign(seed=frame.seed.astype(str))
     bars = alt.Chart(frame).mark_bar().encode(
@@ -785,16 +761,16 @@ def conclusion():
 - Test yalnız 12 kişi; Macro-F1 kişiye göre 0,54–0,83 arasında değişiyor.
 - **Klinik kullanım için değil**, ders/araştırma gösterimi.
 
-**Gelecek:** daha çok kanal ve veri seti, N1 için hedefli yöntemler, gerçek zamanlı akış.
+**Gelecek:** kişi bazlı çapraz doğrulama, daha çok kanal ve veri seti, N1 için hedefli yöntemler, gerçek zamanlı akış.
 """)
     st.success("Teşekkürler · Sorular?")
 
 
-SECTIONS = [("1 · Problem ve amaç", problem), ("2 · Yol haritası", roadmap), ("3 · Veri seti", dataset),
-            ("4 · Ön işleme ve ayrım", preprocessing), ("5 · Model mimarisi", architecture),
-            ("6 · Eğitim ve erken durdurma", training), ("7 · Deneyler ve elenenler", experiments),
-            ("8 · Deney ayrıntıları", details), ("9 · Nihai model ve test", final_test),
-            ("10 · Tekrarlanabilirlik", reproducibility), ("11 · Canlı demo", demo), ("12 · Sonuç", conclusion)]
+SECTIONS = [("1 · Problem ve amaç", problem), ("2 · Veri seti", dataset),
+            ("3 · Ön işleme ve ayrım", preprocessing), ("4 · Model mimarisi", architecture),
+            ("5 · Eğitim ve erken durdurma", training), ("6 · Deneyler ve elenenler", experiments),
+            ("7 · Deney ayrıntıları", details), ("8 · Nihai model ve test", final_test),
+            ("9 · Tekrarlanabilirlik", reproducibility), ("10 · Canlı demo", demo), ("11 · Sonuç", conclusion)]
 names = [n for n, _ in SECTIONS]
 st.session_state.setdefault("section", names[0])
 

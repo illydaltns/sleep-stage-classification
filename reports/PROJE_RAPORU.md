@@ -107,7 +107,7 @@ Ayrıntılar: [Aşama 07 raporu](ASAMA_07_RAPORU.md).
 
 ## 8. Sunum ve demo (Aşama 08)
 
-`streamlit run app/streamlit_app.py` komutu projeyi anlatan 12 bölümlük sunumu açar. Bölümler: problem, yol haritası, veri, ön işleme, model, eğitim, deneyler, deney ayrıntıları, test, tekrarlanabilirlik, canlı demo ve sonuç.
+`streamlit run app/streamlit_app.py` komutu projeyi anlatan 11 bölümlük sunumu açar. Bölümler: problem, veri, ön işleme, model, eğitim, deneyler, deney ayrıntıları, test, tekrarlanabilirlik, canlı demo ve sonuç.
 
 **Canlı demo.** Kullanıcı bir Sleep-EDF PSG dosyası (isteğe bağlı olarak hipnogramıyla) yükler ya da arşivden bir test gecesi seçer. Model tüm geceyi CPU'da yaklaşık 10 saniyede puanlar. Ekranda otomatik uyku raporu, evre süreleri ve hipnogram görünür. Hipnogram yüklendiyse sonuçlar uzmanınkiyle karşılaştırılır.
 
@@ -133,7 +133,7 @@ Nihai checkpoint'in SHA-256 özeti kilit dosyasında kayıtlıdır.
 
 - N1 performansı düşük (F1 0,47).
 - Tek kanal ve tek veri seti kullanıldı (Sleep Cassette, sağlıklı bireyler). Başka cihaz veya hasta gruplarına genelleme ölçülmedi.
-- Test kümesi 12 kişi. Kişiler arası değişkenlik büyük.
+- Test kümesi 12 kişi. Kişiler arası değişkenlik büyük. Kişi bazlı çapraz doğrulama, CPU bütçesi nedeniyle yapılmadı. Üç seed tekrarı rastgele başlangıca duyarlılığı ölçer, kişi seçimine duyarlılığı ölçmez.
 - **Klinik kullanım için değildir.**
 - Gelecek çalışma: daha çok kanal ve veri seti, N1'e yönelik yöntemler, gerçek zamanlı akış.
 
