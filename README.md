@@ -76,7 +76,7 @@ Test kümesi yalnız 12 kişidir ve kişi bazında Macro-F1 0,54–0,83 arasınd
 
 ## Kurulum ve çalıştırma
 
-Windows x64 ve Python 3.12 ile proje kökünde `./scripts/setup.ps1` çalıştırın. Ardından `./.venv-repro/Scripts/python.exe scripts/verify_stage06_3.py` ile altı CNN–LSTM koşusunun ağırlıklarını doğrulayın. [Kurulum rehberi](docs/KURULUM_REHBERI.md) veri hazırlama, notebook, test ve eğitim komutlarını içerir. Sunumu açmak için `./.venv-repro/Scripts/streamlit.exe run app/streamlit_app.py` çalıştırın; canlı demo `data/processed/eeg.npy` gerektirir, diğer bölümler yalnız depodaki sonuç dosyalarıyla çalışır.
+Windows x64 ve Python 3.12 ile proje kökünde `./scripts/setup.ps1` çalıştırın. Ardından `./.venv-repro/Scripts/python.exe scripts/verify_stage06_3.py` ile altı CNN–LSTM koşusunun ağırlıklarını doğrulayın. [Kurulum rehberi](docs/KURULUM_REHBERI.md) veri hazırlama, notebook, test ve eğitim komutlarını içerir. Sunumu açmak için `./.venv-repro/Scripts/streamlit.exe run app/streamlit_app.py` çalıştırın; canlı demo `data/processed/eeg.npy` gerektirir, diğer bölümler yalnız depodaki sonuç dosyalarıyla çalışır. Demoyu gerçek kayıt olmadan denemek için `./.venv-repro/Scripts/python.exe scripts/make_synthetic_night.py` sentetik bir gece (`data/synthetic/` altında PSG + hipnogram EDF) üretir; bu dosyalar demoda "Kendi EDF dosyamı yükleyeceğim" seçeneğiyle yüklenebilir.
 
 ## Ekip üyelerinin GitHub üzerinden çalışma yöntemi
 
