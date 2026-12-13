@@ -105,26 +105,6 @@ Kişi bazında test Macro-F1 değeri 0,54 ile 0,83 arasında.
 
 Ayrıntılar: [Aşama 07 raporu](ASAMA_07_RAPORU.md).
 
-### Literatürle karşılaştırma
-
-Sayılar yazarların kendi protokollerine aittir ([literatür incelemesi](literature/LITERATUR_INCELEMESI.md)).
-
-| Çalışma | Veri / değerlendirme | Kanal | Doğruluk | Macro-F1 | Kappa |
-|---|---|---|---|---|---|
-| DeepSleepNet (2017) | SC39, 20 kat | Fpz–Cz | %82,0 | 0,769 | 0,76 |
-| U-Time (2019) | SC153, 10 kat | Fpz–Cz | — | 0,76 | — |
-| IITNet (2020) | SC39, kişi bazlı ÇD | Fpz–Cz | %83,9 | 0,776 | 0,78 |
-| RefineSleepNet (2026) | SC153, 10 kat | Fpz–Cz + EOG | %83,5 | 0,781 | — |
-| Bu proje | SC153, 12 kişilik tek test | Fpz–Cz | %90,0* | 0,737 | 0,80* |
-
-Bizim Macro-F1 değerimiz yayınlanmış modellerin yaklaşık 0,03–0,04 altında. Buna karşılık modelimizin özellikleri şunlar:
-
-- 15.605 parametreyle çok küçük.
-- Yalnız geçmiş 5 bölümü kullanıyor (nedensel).
-- Dizüstü CPU'da eğitildi.
-
-\* Doğruluk ve kappa doğrudan karşılaştırılamaz. Biz tüm geçerli kaydı test ettik; çalışmaların çoğu uykunun ±30 dakika çevresini kırpıyor.
-
 ## 8. Sunum ve demo (Aşama 08)
 
 `streamlit run app/streamlit_app.py` komutu projeyi anlatan 11 bölümlük sunumu açar. Bölümler: problem, veri, ön işleme, model, eğitim, deneyler, deney ayrıntıları, test, tekrarlanabilirlik, canlı demo ve sonuç.
