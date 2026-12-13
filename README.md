@@ -43,12 +43,16 @@ Temel model, 100 Hz Fpz–Cz kanalından bir epoch alan 6.245 parametreli 1D-CNN
 - [06.1](reports/ASAMA_06_1_RAPORU.md) bağlam ablasyonu, kısmi fine-tuning ve sıfırdan eğitim pilotları.
 - [06.2](reports/ASAMA_06_2_RAPORU.md) tek seed genişletilmiş eğitim ve checkpoint seçimi.
 - [06.3](reports/ASAMA_06_3_RAPORU.md) E04-B ve E06 üç seed doğrulaması.
+- [06.4](reports/ASAMA_06_4_RAPORU.md) Sabit öğrenme oranı ve scheduler.
+- [06.5](reports/ASAMA_06_5_RAPORU.md) Tek ve çift EEG kanalı.
+- [06.6](reports/ASAMA_06_6_RAPORU.md) 150 ve 300 saniye bağlam.
+- [06.7-A](reports/ASAMA_06_7A_RAPORU.md) Sınıf ağırlıklandırması.
 
 ## Güncel proje durumu
 
-Altı Aşama 05.1 koşusu tamamlandı. Son koşu E02_s20261212, 11 Aralık 2026 saat 17.22.58'de tamamlandı. Bu koşunun en iyi doğrulama Macro-F1 değeri 0,7087, son adım değeri 0,7020.
+**06.7-A tamamlandı. Sırada 06.7-B (Focal Loss) var.** Korunan E06 adayı tek EEG kanalı (Fpz–Cz) ve beş nedensel bölüm kullanıyor. Üç seed için ortalama doğrulama Macro-F1 **0,772628 ± 0,003668** (örneklem standart sapması). Bağımsız test yapılmadı.
 
-Aşama 06.3 tamamlandı. **E06** sonraki iyileştirme deneylerinin temel modeli, **E04-B** düşük maliyetli karşılaştırma modeli. Ağırlık yolları ve 06.4–09 yol haritası [proje devir rehberinde](docs/PROJE_DEVIR_REHBERI.md).
+[Aday kaydı](experiments/cnn_lstm_stage06_7a/candidate.json) · [Ağırlıklar ve yol haritası](docs/PROJE_DEVIR_REHBERI.md)
 
 ## Gerçek deney sonuçları
 
