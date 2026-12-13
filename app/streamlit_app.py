@@ -39,6 +39,14 @@ h1 { font-size: 46px !important; } h2 { font-size: 36px !important; } h3 { font-
 [data-testid="stMetricLabel"] p { font-size: 20px !important; }
 table td, table th { font-size: 19px !important; }
 button[data-baseweb="tab"] p { font-size: 21px !important; font-weight: 600; }
+.lead { font-size: 22px; line-height: 1.45; border-left: 6px solid #FF8C42; padding: 4px 0 4px 16px; margin: 0 0 18px 0; }
+.crumb { font-size: 17px; color: #555555; margin-bottom: -6px; }
+.flow { display: flex; align-items: stretch; gap: 6px; margin: 8px 0 18px 0; }
+.flow .box { flex: 1; min-width: 0; border: 3px solid; border-radius: 16px; padding: 12px 12px; overflow-wrap: break-word; hyphens: auto; }
+.flow .box b { font-size: 22px; } .flow .box div { font-size: 18px; line-height: 1.35; margin-top: 4px; }
+.flow .arrow { align-self: center; font-size: 28px; font-weight: 700; color: #FF8C42; }
+.shape { display: inline-block; white-space: nowrap; font-family: monospace; font-size: 17px; background: #FFFFFF; border: 1px solid #BBBBBB;
+         border-radius: 6px; padding: 1px 7px; margin-top: 6px; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -46,6 +54,36 @@ button[data-baseweb="tab"] p { font-size: 21px !important; font-weight: 600; }
 def card(value, label, tone=""):
     st.markdown(f'<div class="card {tone}"><div class="big">{value}</div><div class="small">{label}</div></div>',
                 unsafe_allow_html=True)
+
+
+def lead(text):
+    """One-paragraph summary under a section title: what, how, why, result."""
+    st.markdown(f'<div class="lead">{text}</div>', unsafe_allow_html=True)
+
+
+TONES = {"orange": ("#FFF4E8", "#FF8C42"), "green": ("#E9F8F2", "#22A884"), "sky": ("#EAF6FE", "#3FA9F5"),
+         "pink": ("#FDEAF3", "#DC267F"), "amber": ("#FFF8D6", "#FFB000")}
+
+
+def flow(steps, arrow="➜"):
+    """Horizontal block diagram; steps = [(title, body_html, tone)]."""
+    html = '<div class="flow">'
+    for k, (title, body, tone) in enumerate(steps):
+        bg, line = TONES[tone]
+        if k:
+            html += f'<div class="arrow">{arrow}</div>'
+        html += f'<div class="box" style="background:{bg};border-color:{line}"><b>{title}</b><div>{body}</div></div>'
+    st.markdown(html + "</div>", unsafe_allow_html=True)
+
+
+def html_table(head, rows, widths=None, line="#FF8C42"):
+    th = "".join(f'<th style="text-align:left;padding:8px 10px;border-bottom:3px solid {line}'
+                 f'{";width:" + widths[i] if widths else ""}">{h}</th>' for i, h in enumerate(head))
+    body = "".join(f'<tr style="background:{"#FFFFFF" if k % 2 else "#FFF9F2"}">'
+                   + "".join(f'<td style="padding:8px 10px;vertical-align:top">{c}</td>' for c in row) + "</tr>"
+                   for k, row in enumerate(rows))
+    st.markdown(f'<table style="width:100%;border-collapse:collapse;font-size:19px"><thead><tr>{th}</tr></thead>'
+                f'<tbody>{body}</tbody></table>', unsafe_allow_html=True)
 
 
 def stage_pills():
@@ -119,10 +157,18 @@ ve bunu **hiç görmediği kişiler** üzerinde dürüstçe ölçmek.
     with c2: card("78", "katılımcı · 153 gece", "sky")
     with c3: card("15.605", "parametreli CNN–LSTM", "green")
     with c4: card(fmt(res["macro_f1"]), "bağımsız test Macro-F1", "pink")
+    st.subheader("Sunumun akışı")
+    flow([("Veri", "Sleep-EDF, kişi bazlı<br>54 / 12 / 12 ayrım<br><i>bölüm 2–3</i>", "orange"),
+          ("Model", "CNN + LSTM<br>eğitim döngüsü<br><i>bölüm 4–5</i>", "green"),
+          ("Deneyler", "8 karşılaştırma<br>yalnız doğrulamada<br><i>bölüm 6–7</i>", "sky"),
+          ("Test", "kilitli model<br>12 yeni kişi<br><i>bölüm 8–11</i>", "pink"),
+          ("Demo", "canlı EDF puanlama<br>ve SHAP<br><i>bölüm 12</i>", "amber")])
 
 
 def dataset():
     st.header("Veri seti: Sleep-EDF Expanded (Sleep Cassette)")
+    lead("Kamuya açık, uzmanlarca etiketlenmiş bir uyku veri setinin tek EEG kanalını kullandık. "
+         "Veriyi incelemenin en önemli bulgusu <b>sınıf dengesizliği</b> oldu; eğitim tasarımımız buna göre şekillendi.")
     st.markdown("""
 - PhysioNet'te **kamuya açık** veri seti (Kemp ve ark., 2000): **78 kişi, 153 gece, 306 EDF dosyası** (≈ 3.470 saat kayıt).
 - Kullandığımız kanal: **EEG Fpz–Cz, 100 Hz** → her 30 sn'lik bölüm **3.000 örnek**.
@@ -163,86 +209,125 @@ def dataset():
 
 def preprocessing():
     st.header("Ön işleme ve veri ayrımı")
+    lead("Kişileri üç kümeye ayırdık ve sinyali modele hazırladık. Amaç, modelin <b>tanımadığı insanlarda</b> "
+         "dürüstçe ölçülmesi: hiçbir kişi iki kümede birden yer almaz, normalizasyon yalnız eğitimden öğrenilir.")
     c1, c2, c3 = st.columns(3)
     with c1: card("54 kişi", "eğitim · 133.309 hedef bölüm (Wake30)")
     with c2: card("12 kişi", "doğrulama · 65.082 bölüm · model seçimi", "sky")
     with c3: card("12 kişi", "test · 65.377 bölüm · tek koşuda açıldı", "pink")
-    st.markdown("""
-**Kişi bazlı ayrım.** Aynı kişinin iki gecesi asla farklı kümelere düşmez → model, **tanımadığı insanlarda** ölçülür (veri sızıntısı yok).
-
-**Adımlar**
-1. EDF okunur, SHA-256 ile dosyalar doğrulanır, etiketler 30 sn'lik bölümlere hizalanır.
-2. **Kalite kapısı:** sabit/kırpılmış sinyal, kayıt dışı ve geçersiz bölümler işaretlenir.
-3. **Normalizasyon:** ortalama ve standart sapma **yalnız eğitim kişilerinden** hesaplanır, doğrulama ve teste aynen uygulanır.
-4. **Nedensel bağlam:** her hedef bölüm için aynı gecenin **önceki 4 bölümü** de modele verilir (toplam 150 sn). Gece başında eksik bağlam maskelenir; **gelecek bölüm hiç kullanılmaz**.
-""")
-    st.info("Test kümesi, model ve protokol kilitlenene kadar tamamen kapalı tutuldu (Aşama 07).")
-    with st.expander("Neden 12 kişilik tek test kümesi? Çapraz doğrulama yapıldı mı?"):
+    st.subheader("Sinyalin modele kadar yolu")
+    flow([("1 · EDF okuma", "dosyalar SHA-256 ile doğrulanır<br>etiketler 30 sn'lik bölümlere hizalanır", "orange"),
+          ("2 · Kalite kapısı", "sabit / kırpılmış sinyal,<br>kayıt dışı bölümler işaretlenir", "amber"),
+          ("3 · Normalizasyon", "ortalama ve std <b>yalnız eğitim</b><br>kişilerinden; diğer kümelere aynen", "green"),
+          ("4 · Nedensel bağlam", "hedef + aynı gecenin <b>önceki 4</b><br>bölümü (150 sn); gelecek yok", "sky")])
+    c1, c2 = st.columns(2)
+    with c1:
         st.markdown("""
-- **Ana protokol tek, dengeli bir ayrım:** 54/12/12 kişiler yaş grubu, gece sayısı ve evre dağılımı dengelenecek
-  şekilde 6.000 denemeyle seçildi. Bütün model kararları 12 doğrulama kişisiyle verildi; test, model kilitlendikten sonra tek bir koşuda açıldı.
-- **Ek olarak 4 katlı kişi bazlı çapraz doğrulama** yapıldı (bkz. *Ek deneyler*). Bu ayrı bir deneydir:
-  orijinal test kişileri bazı katlarda eğitime girer, bu yüzden resmi test sonucunun yerine geçmez.
+**Kümelerin rolü**
+- **Eğitim (54):** ağırlıklar ve normalizasyon istatistikleri yalnız bu kişilerden öğrenildi.
+- **Doğrulama (12):** erken durdurma ve **bütün model kararları** (bağlam, mimari, kayıp, checkpoint).
+- **Test (12):** model ve seçim kuralı dosyaya kilitlendikten sonra **tek koşuda** açıldı (Aşama 07).
 """)
+    with c2:
+        st.markdown("""
+**Neden böyle?**
+- **Kişi bazlı ayrım:** aynı kişinin iki gecesi farklı kümelere düşseydi model kişiyi "tanıyarak" yüksek skor alırdı (veri sızıntısı).
+- Ayrım yaş grubu, gece sayısı ve evre dağılımı dengelenecek şekilde 6.000 denemeyle seçildi.
+- Gece başında eksik bağlam **maskelenir**; model kayıt sürerken de kullanılabilir.
+- Sonradan yapılan 4 katlı çapraz doğrulama **ayrı bir ek deneydir** (bölüm 9); seçimde kullanılmadı.
+""")
+
+
+ARCH_LAYERS = [
+    # (blok, katmanlar, çıkış boyutu, parametre, görev)
+    ("Giriş", "5 bölüm × 1 kanal × 3.000 örnek", "5 × 1 × 3000", "—",
+     "Hedef bölüm ve aynı gecenin önceki 4 bölümü (150 sn); eksik bağlam maskeyle işaretlenir."),
+    ("CNN blok 1", "Conv1D 12 filtre, çekirdek 31, adım 4 · BatchNorm · ReLU · MaxPool 3", "12 × 250", "408",
+     "Geniş çekirdek (0,31 sn) yavaş dalga ve iğcik gibi kaba dalga biçimlerini yakalar; adım 4 ve havuzlama sinyali 12 kat kısaltır."),
+    ("CNN blok 2", "Conv1D 16 filtre, çekirdek 9 · BatchNorm · ReLU · MaxPool 2", "16 × 125", "1.776",
+     "Birinci bloğun bulduğu desenleri birleştirerek daha soyut desenler üretir."),
+    ("CNN blok 3", "Conv1D 24 filtre, çekirdek 7 · BatchNorm · ReLU", "24 × 125", "2.760",
+     "Son özellik haritaları: her filtre bir dalga deseninin bölüm içindeki varlığını izler."),
+    ("Özellik vektörü", "Zaman ekseninde ortalama + maksimum havuzlama", "48", "0",
+     "Her bölümü 48 sayılık bir özete indirir: desen ortalamada ne kadar var (24) ve en güçlü anı (24)."),
+    ("LSTM", "1 katman, 32 gizli birim, nedensel", "32", "10.496",
+     "5 özetin sırasını okur; evre geçişlerini (ör. N1 → N2) ve önceki bölümleri hesaba katar."),
+    ("Dropout", "p = 0,15 (yalnız eğitimde)", "32", "0",
+     "Eğitimde rastgele nöronları kapatarak ezberlemeyi azaltır."),
+    ("Linear + Softmax", "32 → 5", "5", "165",
+     "Beş evrenin olasılığı; en yüksek olan tahmindir. Eğitimde kayıp bu çıkış üzerinden hesaplanır."),
+]
 
 
 def architecture():
     st.header("Model: CNN + LSTM (E06)")
-    steps = [("1 · Giriş", "5 bölüm × 30 sn<br>5 × 3.000 örnek<br>(şimdiki + önceki 4)", "#FFF4E8", "#FF8C42"),
-             ("2 · 1D-CNN", "her bölüme aynı filtreler<br>3 evrişim katmanı (12→16→24)<br>BatchNorm · ReLU · MaxPool<br>→ 48 özellik", "#E9F8F2", "#22A884"),
-             ("3 · LSTM", "32 gizli birim<br>bölümleri sırayla okur<br>yalnız geçmiş (nedensel)", "#EAF6FE", "#3FA9F5"),
-             ("4 · Çıkış", "Dropout 0,15<br>Lineer 32 → 5<br>Softmax", "#FDEAF3", "#DC267F"),
-             ("5 · Tahmin", "W · N1 · N2<br>N3 · REM<br>+ olasılıklar", "#FFF8D6", "#FFB000")]
-    html = '<div style="display:flex;align-items:stretch;gap:6px;margin:8px 0 18px 0">'
-    for k, (title, body, bg, line) in enumerate(steps):
-        if k:
-            html += '<div style="align-self:center;font-size:40px;font-weight:700;color:#FF8C42">➜</div>'
-        html += (f'<div style="flex:1;background:{bg};border:3px solid {line};border-radius:16px;padding:14px">'
-                 f'<div style="font-size:24px;font-weight:700">{title}</div>'
-                 f'<div style="font-size:19px;line-height:1.35;margin-top:6px">{body}</div></div>')
-    st.markdown(html + "</div>", unsafe_allow_html=True)
-    c1, c2 = st.columns(2)
+    lead("Ham EEG'yi iki aşamada işleyen küçük bir ağ: <b>CNN</b> her 30 saniyelik bölümden dalga biçimi özellikleri "
+         "çıkarır, <b>LSTM</b> son 5 bölümün özetini sırayla okuyup evreye karar verir. Tüm ağ uçtan uca birlikte "
+         "eğitildi; toplam <b>15.605 parametre</b>.")
+    st.subheader("EEG'den evreye: veri ağda nasıl ilerliyor?")
+    flow([("Giriş", "5 bölüm × 30 sn<br>şimdiki + önceki 4<br><span class='shape'>5 × 1 × 3000</span>", "orange"),
+          ("CNN · 3 blok", "Conv1D → BatchNorm<br>→ ReLU → MaxPool<br><span class='shape'>24 × 125</span>", "green"),
+          ("Özellik vektörü", "ortalama + maks.<br>havuzlama<br><span class='shape'>5 × 48</span>", "green"),
+          ("LSTM", "32 gizli birim<br>yalnız geçmiş<br><span class='shape'>32</span>", "sky"),
+          ("Dropout + Linear", "p = 0,15<br>32 → 5<br><span class='shape'>5</span>", "pink"),
+          ("Tahmin", "Softmax<br>W · N1 · N2 · N3 · REM", "amber")])
+    st.caption("Aynı CNN (aynı ağırlıklar) 5 bölümün her birine ayrı ayrı uygulanır; LSTM bu 5 özellik vektörünü "
+               "zaman sırasıyla okur ve son gizli durumu sınıflandırıcıya verir.")
+    st.subheader("Katmanlar ve görevleri")
+    html_table(["Blok", "Katmanlar", "Çıkış (bölüm başına)", "Parametre", "Görevi"],
+               [(f"<b>{b}</b>", k, f"<span class='shape' style='margin:0'>{o}</span>", p, g)
+                for b, k, o, p, g in ARCH_LAYERS]
+               + [("<b>Toplam</b>", "", "", "<b>15.605</b>", "CNN 4.944 · LSTM 10.496 · çıkış 165")],
+               widths=["14%", "26%", "12%", "9%", "39%"])
+    st.markdown(" ")
+    c1, c2, c3 = st.columns(3)
     with c1:
         st.markdown("""
-**Neden CNN?** Ham EEG'den uyku iğcikleri, K-kompleksleri, yavaş dalgalar ve alfa ritmi gibi
-**yerel dalga biçimlerini** filtreler kendisi öğrenir; elle özellik çıkarmaya gerek kalmaz.
-
-**Neden LSTM?** Uzmanlar da önceki bölümlere bakar: evreler **geçiş kuralları** izler (ör. W → N1 → N2).
-LSTM bu sıralı bağlamı taşır.
+**Neden CNN?** Uyku iğcikleri, K-kompleksleri, yavaş dalgalar ve alfa ritmi gibi **yerel dalga biçimlerini**
+filtreler ham sinyalden kendisi öğrenir; elle özellik çıkarmaya gerek kalmaz.
 """)
     with c2:
         st.markdown("""
-**Boyut:** toplam **15.605 parametre** — CNN 4.944, LSTM 10.496, çıkış 165.
-Küçük model → dizüstü CPU'da eğitildi; bir gecenin tahmini saniyeler sürer.
-
-**Ağırlıklar:** tüm ağ rastgele başlatıldı ve **uçtan uca** birlikte eğitildi (E06).
-
-**Nedensellik:** model yalnız şimdiki ve önceki 4 bölümü görür, yani kayıt sürerken
-(çevrimiçi) de kullanılabilir.
+**Neden LSTM?** Uzmanlar da önceki bölümlere bakar: evreler **geçiş kuralları** izler (W → N1 → N2).
+LSTM bu sıralı bağlamı taşır; bağlam eklemek Macro-F1'ı +0,048 artırdı (bölüm 7).
 """)
+    with c3:
+        st.markdown("""
+**Neden küçük ve nedensel?** Dizüstü CPU'da eğitilebilir, bir gece ≈ 10 saniyede puanlanır.
+Yalnız geçmiş bölümleri gördüğü için kayıt sürerken (çevrimiçi) de kullanılabilir.
+""")
+    st.caption("Kaynak: src/training/pilot_cnn.py (CNN), src/training/cnn_lstm.py (LSTM ve çıkış). "
+               "Boyutlar 3.000 örneklik girdi için hesaplandı; parametre sayıları kilit dosyasındaki 15.605 ile aynı.")
 
 
 def training():
     st.header("Modeli nasıl eğittik?")
-    c1, c2, c3, c4 = st.columns(4)
-    with c1: card("AdamW", "öğrenme oranı 0,001 · weight decay 0,0001")
-    with c2: card("32", "bölüm/batch · epoch başına 4.166 adım", "sky")
-    with c3: card("Patience 3", "3 epoch iyileşme yoksa dur", "green")
-    with c4: card("CPU", "GPU yok · dizüstü bilgisayarda eğitildi", "pink")
+    lead("Her adımda 32 örneklik bir batch ağdan geçirilir, hata ölçülür ve tüm ağırlıklar hatayı azaltacak yönde "
+         "güncellenir. Her epoch sonunda doğrulama kişilerinde ölçüp <b>en iyi epoch'u</b> sakladık; "
+         "iyileşme durunca eğitimi kestik.")
+    st.subheader("Bir eğitim adımı")
+    flow([("1 · İleri yayılım", "32 örnek (her biri 5 bölüm)<br>→ CNN → LSTM → 5 skor", "orange"),
+          ("2 · Kayıp", "çapraz entropi:<br>doğru evreye düşük olasılık<br>= yüksek kayıp", "amber"),
+          ("3 · Geri yayılım", "kaybın her ağırlığa göre<br>gradyanı (CNN + LSTM<br>birlikte)", "green"),
+          ("4 · Gradyan kırpma", "gradyan normu ≤ 1<br>ani büyük adımları önler", "sky"),
+          ("5 · AdamW", "öğrenme oranı 0,001<br>weight decay 0,0001<br>→ ağırlıklar güncellenir", "pink")])
+    st.caption("Bir epoch = eğitim verisinin tamamı = 4.166 adım. Ardından doğrulama ölçümü ve erken durdurma kontrolü.")
     c1, c2 = st.columns(2)
     with c1:
         st.markdown("""
-**Eğitim döngüsü**
-- Her adımda 32 bölümlük batch → tahmin → çapraz entropi kaybı → **geri yayılım** ile tüm ağ (CNN + LSTM) birlikte güncellendi.
-- Patlamayı önlemek için gradyan normu 1 ile sınırlandı.
-- Her deney **3 farklı seed** ile tekrarlandı; sonuçlar tekrarlanabilir (deterministik).
+**Ayarlar ve gerekçeleri**
+- **AdamW:** her ağırlık için uyarlanan adım boyu; weight decay büyük ağırlıkları cezalandırır (düzenlileştirme).
+- **Batch 32:** dizüstü CPU belleğine sığar, gradyan yeterince kararlı.
+- **Gradyan kırpma:** LSTM'lerde gradyan bazen patlar; norm 1 ile sınırlandı.
+- **Tekrarlanabilirlik:** deterministik eğitim; ana deneyler (Aşama 05–06.7) **3 seed** ile tekrarlandı.
 """)
     with c2:
         st.markdown("""
 **Erken durdurma ve model seçimi**
-- Her epoch sonunda 12 doğrulama kişisinde **Macro-F1** ölçüldü.
+- Her epoch sonunda 12 doğrulama kişisinde **Macro-F1** ölçüldü (az görülen evreleri de eşit sayar).
 - En iyi skor `best.pt` olarak saklandı; son epoch değil **en iyi epoch** kullanıldı.
 - 3 epoch üst üste iyileşme olmayınca eğitim durdu → ezberlemeye (overfitting) karşı koruma.
+- GPU yok: tüm eğitim dizüstü CPU'da (4 iş parçacığı), bir epoch ≈ 3–4 dakika.
 """)
     hist = read_json("experiments/cnn_lstm_stage06_3/E06_s20261212/evaluation.json")["history"]
     rows = [{"epoch": h["epoch"], "Macro-F1": h["macro_f1"], "kayıp": h["loss"]} for h in hist if h["kind"] == "epoch"]
@@ -261,32 +346,41 @@ def training():
         x="epoch:O", y="Macro-F1:Q")
     text = alt.Chart(pd.DataFrame([best])).mark_text(dy=-28, fontSize=19, color="#000000").encode(
         x="epoch:O", y="Macro-F1:Q", text=alt.value(f"best.pt  {best['Macro-F1']:.4f}"))
-    st.altair_chart(chart(f1 + star + text, 360))
+    loss = base.mark_line(point=alt.OverlayMarkDef(size=110, filled=True, color=SKY), color=SKY, strokeWidth=4).encode(
+        y=alt.Y("kayıp:Q", scale=alt.Scale(zero=False), title="Doğrulama kaybı (çapraz entropi)"),
+        tooltip=["epoch", alt.Tooltip("kayıp:Q", format=".3f")])
+    c1, c2 = st.columns(2)
+    with c1: st.altair_chart(chart((f1 + star + text).properties(title="Doğrulama Macro-F1 (seçim ölçütü)"), 340),
+                             use_container_width=True)
+    with c2: st.altair_chart(chart(loss.properties(title="Doğrulama kaybı"), 340), use_container_width=True)
+    st.caption("Epoch 1–5: uçtan uca eğitim (06.3); 6 ve sonrası: 5. epoch ağırlıklarından devam eden ek eğitim (06.6, 5 bölüm bağlam). "
+               "Kayıp ve Macro-F1 her epoch dalgalanıyor; bu yüzden tek bir epoch'a değil, sabırlı erken durdurmaya güvendik.")
 
 
 EXPERIMENTS = [
-    ("05", "Tek bölüm CNN: tüm veri (E01) / Wake kırpma (E02) / sınıf ağırlığı (E03)", "0,696 / 0,705 / 0,684",
+    ("05", "<b>Uyanıklık fazlalığı nasıl ele alınmalı?</b><br>Tek bölüm CNN: tüm veri (E01) / Wake kırpma (E02) / sınıf ağırlığı (E03)", "0,696 / 0,705 / 0,684",
      "E02 seçildi", "Fazla W kırpılınca az görülen evreler daha iyi öğrenildi; sınıf ağırlığı W ve N2'yi bozdu"),
-    ("06.1", "Bağlamsız (E04-A) / 5 bölüm LSTM bağlamı (E04-B)", "0,702 / 0,750", "Bağlam eklendi",
+    ("06.1", "<b>Önceki bölümleri görmek işe yarar mı?</b><br>Bağlamsız (E04-A) / 5 bölüm LSTM bağlamı (E04-B)", "0,702 / 0,750", "Bağlam eklendi",
      "+0,048; 12 doğrulama kişisinin 12'sinde de iyileşme"),
-    ("06.3", "Dondurulmuş CNN + LSTM (E04-B) / tüm ağ uçtan uca (E06)", "0,762 / 0,768", "E06 seçildi",
+    ("06.3", "<b>CNN dondurulsun mu, tüm ağ birlikte mi eğitilsin?</b><br>Dondurulmuş CNN + LSTM (E04-B) / tüm ağ uçtan uca (E06)", "0,762 / 0,768", "E06 seçildi",
      "Uçtan uca eğitim daha yüksek; 3 seed'in 2'sinde önde"),
-    ("06.4", "Ek eğitim: sabit LR / ReduceLROnPlateau", "0,768 → 0,772", "Ek eğitim tutuldu",
+    ("06.4", "<b>Daha uzun eğitim ve LR düşürme fayda sağlar mı?</b><br>Ek eğitim: sabit LR / ReduceLROnPlateau", "0,768 → 0,772", "Ek eğitim tutuldu",
      "Bir seed iyileşti; iki kol aynı ağırlıkları seçti → LR zamanlayıcı elendi"),
-    ("06.5", "İkinci kanal Pz–Oz eklendi", "0,767", "Elendi", "Genel skor artmadı, N3 recall düştü, eğitim yavaşladı"),
-    ("06.6", "Bağlam 150 sn → 300 sn (10 bölüm)", "0,7734 / 0,7726", "5 bölüm korundu",
+    ("06.5", "<b>İkinci EEG kanalı bilgi katar mı?</b><br>İkinci kanal Pz–Oz eklendi", "0,767", "Elendi", "Genel skor artmadı, N3 recall düştü, eğitim yavaşladı"),
+    ("06.6", "<b>Daha uzun geçmiş daha mı iyi?</b><br>Bağlam 150 sn → 300 sn (10 bölüm)", "0,7734 / 0,7726", "5 bölüm korundu",
      "+0,0008 fark gürültü içinde; eğitim 2,4× yavaş; N1 üç seed'de de düştü"),
-    ("06.7-A", "Sınıf ağırlıklı çapraz entropi", "0,765", "Elendi", "N1 recall ↑, precision ↓; aday geçilemedi"),
-    ("06.7-B", "Focal Loss (γ = 2)", "0,767", "Elendi", "Aday geçilemedi"),
+    ("06.7-A", "<b>Az görülen N1'e ağırlık vermek yardımcı olur mu?</b><br>Sınıf ağırlıklı çapraz entropi", "0,765", "Elendi", "N1 recall ↑, precision ↓; aday geçilemedi"),
+    ("06.7-B", "<b>Zor örneklere odaklanmak (Focal Loss) yardımcı olur mu?</b><br>Focal Loss (γ = 2)", "0,767", "Elendi", "Aday geçilemedi"),
 ]
 
 
 def experiments():
     st.header("Deneyler: neyi denedik, neyi neden eledik?")
-    st.markdown("Her deney **3 seed** (20261210–20261212) ve **aynı 12 doğrulama kişisi** ile yapıldı. "
-                "Karar ölçütü: ortalama doğrulama Macro-F1. Test kümesi hiçbir kararda kullanılmadı.")
+    lead("Modeli adım adım kurduk: her aşamada <b>tek bir soruyu</b> iki ya da üç kolla karşılaştırdık, "
+         "kazananı bir sonraki aşamaya taşıdık. Her deney <b>3 seed</b> (20261210–20261212) ve <b>aynı 12 doğrulama "
+         "kişisi</b> ile yapıldı; karar ölçütü ortalama doğrulama Macro-F1. Test kümesi hiçbir kararda kullanılmadı.")
     head = "".join(f'<th style="text-align:left;padding:8px 10px;border-bottom:3px solid #FF8C42">{h}</th>'
-                   for h in ("Aşama", "Ne denendi", "Doğrulama Macro-F1", "Karar", "Neden"))
+                   for h in ("Aşama", "Araştırma sorusu ve kollar", "Doğrulama Macro-F1", "Karar", "Neden"))
     body = ""
     for k, (stage, what, score, decision, why) in enumerate(EXPERIMENTS):
         kept = decision != "Elendi"
@@ -321,19 +415,39 @@ def final_test():
     seed = str(res["final_seed"])
     test, val = res["test"][seed], res["validation"][seed]
     st.header("Nihai model ve bağımsız test")
-    st.markdown(f"""
-**Nihai model: E06 c5, seed {seed}** — tek kanal Fpz–Cz, 150 sn nedensel bağlam.
-**Nihai checkpoint testten önce seçildi:** kural kilit dosyasında yazılı (üç adaydan **doğrulama Macro-F1'ı en
-yüksek** olan, {fmt(val['macro_f1'], 4)}) ve değerlendirme betiği teste dokunmadan önce bunu denetler.
-Diğer iki checkpoint, önceden tanımlanan **ikincil seed karşılaştırmasında** değerlendirildi; seçimi değiştiremezdi.
-Test kümesi **12 yeni kişi, 24 gece, {res['test_counts']['epochs']:,} bölüm** — tek bir koşuda değerlendirildi.
-""".replace("65,377", "65.377"))
+    lead("Nihai model, seçim kuralıyla birlikte <b>testten önce dosyaya kilitlendi</b>; ardından eğitimde ve seçimde "
+         "hiç kullanılmamış 12 kişide <b>tek koşuda</b> ölçüldü. Bu, modelin yeni insanlara genelleme başarısının "
+         "projedeki en dürüst tahminidir.")
+    flow([("1 · Seçim", f"3 E06 c5 checkpoint'i<br>doğrulamada en yüksek<br>Macro-F1 → seed {seed}", "sky"),
+          ("2 · Kilit", "model, checkpoint özeti,<br>kural ve ölçütler<br>configs/stage07_final.json", "amber"),
+          ("3 · Denetim", "betik teste dokunmadan<br>önce kilitteki seed'i<br>ve özeti doğrular", "green"),
+          ("4 · Tek koşu", f"12 kişi · 24 gece<br>{res['test_counts']['epochs']:,} bölüm".replace(",", "."), "pink")])
     c1, c2, c3, c4 = st.columns(4)
     with c1: card(fmt(test["macro_f1"]), "Test Macro-F1", "pink")
     with c2: card(fmt(test["accuracy"]), "Test accuracy")
     with c3: card(fmt(test["kappa"]), "Cohen κ (uzmanla uyum)", "green")
     s = res["three_seed_test_summary"]["macro_f1"]
     with c4: card(f"{fmt(s['mean'])} ± {fmt(s['sd'])}", "ikincil: 3 seed ortalaması", "sky")
+    st.subheader("Hangi sayı neyi ölçüyor?")
+    cv = read_csv("experiments/cnn_lstm_cv_rep/folds.csv")
+    sweep = ROOT / "experiments/hparam_sweep_rep/summary.csv"
+    vals = [res["validation"][k]["macro_f1"] for k in res["validation"]]
+    rows = [("<b>Doğrulama</b> (model seçimi)", "12 doğrulama kişisi", "3 seed",
+             f"{fmt(np.mean(vals), 4)} (seçilen seed {fmt(val['macro_f1'], 4)})",
+             "Bütün kararlar burada verildi; test kapalıydı."),
+            ("<b>Bağımsız test</b> (resmi sonuç)", "12 test kişisi, hiç görülmemiş", f"1 (kilitli seed {seed})",
+             f"<b>{fmt(test['macro_f1'], 4)}</b>", "Yeni kişilere genellemenin ölçüsü; seçimden sonra tek koşu."),
+            ("<b>İkincil seed karşılaştırması</b>", "aynı 12 test kişisi", "3 seed",
+             f"{fmt(s['mean'], 4)} ± {fmt(s['sd'], 4)}", "Seed'e duyarlılık; seçimi değiştiremez (kilitte yazılı)."),
+            ("<b>4 katlı çapraz doğrulama</b> (ek)", "78 kişi, her katta yeni test kişileri", "1 seed, kısa bütçe",
+             f"{fmt(cv.macro_f1.mean())} ± {fmt(cv.macro_f1.std())}",
+             "Tarifin kişi seçimine duyarlılığı; ayrı deney, resmi sonucun yerine geçmez.")]
+    if sweep.is_file():
+        sw = read_csv("experiments/hparam_sweep_rep/summary.csv").best_val_macro_f1
+        rows.append(("<b>Hiperparametre taraması</b> (ek)", "54 / 12 ayrımı, doğrulama", "1 seed, 3 epoch",
+                     f"{fmt(sw.min())} – {fmt(sw.max())}", "Ayarlara duyarlılık; nihai model değiştirilmedi."))
+    html_table(["Değerlendirme", "Veri", "Seed", "Macro-F1", "Rolü"], rows, widths=["22%", "22%", "14%", "17%", "25%"])
+    st.markdown(" ")
     c1, c2 = st.columns([1, 1])
     cm = np.asarray(test["confusion"], dtype=float)
     rates = cm / cm.sum(1, keepdims=True)
@@ -426,14 +540,18 @@ def demo():
     st.header("Canlı demo: kaydı siz verin, model puanlasın")
     if not inference.available() and not inference.RAW.is_dir():
         st.warning("Demo için veri gerekli (kurulum rehberindeki veri indirme adımı).")
-    source = st.radio("Gece kaynağı", ["📂 Kendi EDF dosyamı yükleyeceğim", "🗄️ Arşivden bir test gecesi seçeceğim"],
+    lead("Kilitli nihai model bir gecenin tamamını puanlar: otomatik uyku raporu, evre süreleri ve hipnogram. "
+         "Uzman hipnogramı varsa sonuçlar uzmanla karşılaştırılır; ardından tek bir bölümün olasılıklarına ve "
+         "SHAP açıklamasına inilir.")
+    source = st.radio("Gece kaynağı", ["🗄️ Arşivden bir test gecesi seçeceğim", "📂 Kendi EDF dosyamı yükleyeceğim"],
                       horizontal=True)
     psg = hyp = None
     if source.startswith("📂"):
         c1, c2 = st.columns(2)
         with c1: up_psg = st.file_uploader("PSG kaydı (…-PSG.edf) · zorunlu", type=["edf"])
         with c2: up_hyp = st.file_uploader("Uzman hipnogramı (…-Hypnogram.edf) · isteğe bağlı", type=["edf"])
-        st.caption("Sleep-EDF biçiminde bir gece: EEG Fpz–Cz, 100 Hz. Hipnogram verilirse model uzmanla karşılaştırılır.")
+        st.caption("Sleep-EDF biçiminde bir gece: EEG Fpz–Cz, 100 Hz. Hipnogram verilirse model uzmanla karşılaştırılır. "
+                   "Deneme gecesi: scripts/make_synthetic_night.py (sentetik EEG, resmi sonuçlara dahil değil).")
         if up_psg is None:
             st.info("Bir PSG dosyası yükleyin ya da yukarıdan arşivden bir test gecesi seçin.")
             return
@@ -523,19 +641,22 @@ def demo():
     st.altair_chart(chart(plot.properties(width=820, height=150), None))
 
     st.markdown("---")
-    st.subheader("🎛️ Kendi değerlerinizle deneyin")
-    st.markdown("Gecenin bir anını seçin, sinyali değiştirin ve modelin kararının nasıl değiştiğini görün.")
-    st.caption("Değiştirilmiş girdilerle üretilen tahminler yalnız gösterim içindir; resmi test skoruna dahil değildir.")
+    st.subheader("🔎 Gecenin bir bölümünü inceleyin")
+    st.markdown("Bir an seçin: modelin o 30 saniyelik bölüm için verdiği olasılıkları ve kararı hangi frekans "
+                "bandının belirlediğini görün.")
     max_min = len(x) // 2 - 1
     default = int(lo * 60 + 60) if ref else max_min // 2
-    c1, c2, c3, c4 = st.columns(4)
+    c1, c2, c3 = st.columns(3)
     with c1: hh = st.number_input("Saat (kayıt başından)", 0, max_min // 60, min(default // 60, max_min // 60))
     with c2: mm = st.number_input("Dakika", 0, 59, default % 60)
     with c3: ss = st.selectbox("Saniye", [0, 30])
-    with c4: context = st.slider("Bağlam: geriye kaç bölüm?", 1, 5, 5, help="5 = modelin eğitildiği ayar (150 sn)")
-    c1, c2 = st.columns(2)
-    with c1: gain = st.slider("Sinyal genliği (çarpan)", 0.25, 3.0, 1.0, 0.25)
-    with c2: noise = st.slider("Eklenen gürültü (µV, standart sapma)", 0, 60, 0, 5)
+    with st.expander("🎛️ İleri analiz: sinyali değiştirip modelin tepkisini görün"):
+        st.caption("Değiştirilmiş girdilerle üretilen tahminler yalnız gösterim içindir; resmi test skoruna dahil değildir.")
+        c1, c2, c3 = st.columns(3)
+        with c1: gain = st.slider("Sinyal genliği (çarpan)", 0.25, 3.0, 1.0, 0.25)
+        with c2: noise = st.slider("Eklenen gürültü (µV, standart sapma)", 0, 60, 0, 5)
+        with c3: context = st.slider("Bağlam: geriye kaç bölüm?", 1, 5, 5, help="5 = modelin eğitildiği ayar (150 sn)")
+    changed = gain != 1.0 or noise > 0 or context < 5
     position = min((hh * 60 + mm) * 2 + ss // 30, len(x) - 1)
     if not ok[position]:
         st.warning("Bu anda sinyal geçersiz (kayıt dışı/kırpılmış); başka bir zaman seçin.")
@@ -547,31 +668,39 @@ def demo():
         return sig * gain + (noise * jitter[position] if target else noise * rng.normal(0, 1, 3000).astype(np.float32))
 
     base = inference.predict_epochs(x, ok, [position], length=5)[0]
-    mine = inference.predict_epochs(x, ok, [position], length=context, transform=tf)[0]
+    mine = inference.predict_epochs(x, ok, [position], length=context, transform=tf)[0] if changed else base
     truth = LABELS[labels[position]] if has_expert and labels[position] >= 0 else None
+    kinds = ["Orijinal", "Sizin ayarınız"] if changed else ["Orijinal"]
     c1, c2 = st.columns([3, 2])
     with c1:
-        sig = pd.DataFrame({"saniye": np.tile(np.arange(3000) / 100, 2),
-                            "µV": np.concatenate([x[position], tf(x[position], True)]),
-                            "sinyal": ["Orijinal"] * 3000 + ["Sizin ayarınız"] * 3000})
+        sig = pd.DataFrame({"saniye": np.tile(np.arange(3000) / 100, len(kinds)),
+                            "µV": np.concatenate([x[position]] + ([tf(x[position], True)] if changed else [])),
+                            "sinyal": sum(([k] * 3000 for k in kinds), [])})
         line = alt.Chart(sig).mark_line(strokeWidth=1.1).encode(
             x="saniye:Q", y="µV:Q", color=alt.Color("sinyal:N", scale=alt.Scale(domain=["Orijinal", "Sizin ayarınız"],
                                                                                range=[SKY, ORANGE]),
-                                                    legend=alt.Legend(orient="top", title=None)))
+                                                    legend=alt.Legend(orient="top", title=None) if changed else None))
         st.altair_chart(chart(line.properties(title=f"{hh:02d}:{mm:02d}:{ss:02d} · EEG Fpz–Cz"), 300))
     with c2:
-        pr = pd.DataFrame({"evre": LABELS * 2, "olasılık": np.concatenate([base, mine]),
-                           "durum": ["Orijinal"] * 5 + ["Sizin ayarınız"] * 5})
-        bars = alt.Chart(pr).mark_bar().encode(
-            x=alt.X("evre:N", sort=LABELS, title=None, axis=alt.Axis(labelAngle=0)), xOffset="durum:N",
-            y=alt.Y("olasılık:Q", scale=alt.Scale(domain=[0, 1.1]), axis=alt.Axis(format="%")),
-            color=alt.Color("durum:N", scale=alt.Scale(domain=["Orijinal", "Sizin ayarınız"], range=[SKY, ORANGE]),
-                            legend=alt.Legend(orient="top", title=None)))
-        st.altair_chart(chart(bars, 300))
-    verdict = f"**Orijinal:** {NAMES[LABELS[int(base.argmax())]]} (%{base.max() * 100:.0f}) · " \
-              f"**Sizin ayarınız:** {NAMES[LABELS[int(mine.argmax())]]} (%{mine.max() * 100:.0f})"
-    if truth:
-        verdict += f" · **Uzman:** {NAMES[truth]}"
+        pr = pd.DataFrame({"evre": LABELS * len(kinds), "olasılık": np.concatenate([base] + ([mine] if changed else [])),
+                           "durum": sum(([k] * 5 for k in kinds), [])})
+        enc = dict(x=alt.X("evre:N", sort=LABELS, title=None, axis=alt.Axis(labelAngle=0)),
+                   y=alt.Y("olasılık:Q", scale=alt.Scale(domain=[0, 1.1]), axis=alt.Axis(format="%"), title="olasılık"))
+        if changed:
+            bars = alt.Chart(pr).mark_bar().encode(
+                xOffset="durum:N", color=alt.Color("durum:N", scale=alt.Scale(domain=["Orijinal", "Sizin ayarınız"],
+                                                                            range=[SKY, ORANGE]),
+                                                   legend=alt.Legend(orient="top", title=None)), **enc)
+        else:
+            bars = alt.Chart(pr).mark_bar(cornerRadiusTopLeft=5, cornerRadiusTopRight=5).encode(
+                color=alt.Color("evre:N", scale=stage_scale(), legend=None), **enc)
+            bars += alt.Chart(pr).mark_text(dy=-12, fontSize=17, color="#000000").encode(
+                x=alt.X("evre:N", sort=LABELS), y="olasılık:Q", text=alt.Text("olasılık:Q", format=".0%"))
+        st.altair_chart(chart(bars.properties(title="Sınıf olasılıkları"), 300))
+    verdict = f"**Model:** {NAMES[LABELS[int(base.argmax())]]} (%{base.max() * 100:.0f})"
+    if changed:
+        verdict += f" · **Sizin ayarınız:** {NAMES[LABELS[int(mine.argmax())]]} (%{mine.max() * 100:.0f})"
+    verdict += f" · **Uzman:** {NAMES[truth]}" if truth else ""
     st.markdown(verdict)
     if noise >= 20:
         st.info("Yüksek frekanslı gürültü kas aktivitesine / uyanıklığa benzer; model bu yüzden W'ye kayabilir. "
@@ -623,6 +752,8 @@ def seed_chart(frame, value, arms, colors, title, domain, baseline=None, fmt_=".
 
 def details():
     st.header("Deney ayrıntıları: kararlar nasıl verildi?")
+    lead("Her sekme bir deneyin <b>sorusunu</b>, karşılaştırılan kolların <b>seed bazında</b> doğrulama sonuçlarını ve "
+         "<b>kararı</b> gösterir. Seed bazında bakmak, küçük farkların gerçek mi yoksa rastlantı mı olduğunu ayırt etmemizi sağladı.")
     tabs = st.tabs(["06.1 Bağlam", "06.3 Uçtan uca", "06.4 LR", "06.5 İkinci kanal", "06.6 Bağlam uzunluğu",
                     "06.7 Kayıp fonksiyonu"])
     with tabs[0]:
@@ -740,6 +871,8 @@ def details():
 
 def extra():
     st.header("Ek deneyler: modeli başka açılardan sınamak")
+    lead("Ana sonuçtan sonra üç soru sorduk: sonuç <b>şanslı bir kişi ayrımından</b> mı geliyor (çapraz doğrulama), "
+         "derin öğrenme <b>klasik bir yönteme</b> göre ne kazandırıyor, model <b>ayarlara</b> ne kadar duyarlı?")
     st.info("Bu deneyler nihai modeli ve resmi test sonucunu (0,737) **değiştirmez**; Streamlit ve demo kilitli modeli kullanır.")
     tabs = st.tabs(["4 katlı çapraz doğrulama", "Klasik modelle karşılaştırma", "Hiperparametre taraması"])
     cv = read_csv("experiments/cnn_lstm_cv_rep/folds.csv")
@@ -837,6 +970,8 @@ göre değiştirilmedi.
 
 def explainability():
     st.header("Açıklanabilirlik: model neye bakıyor? (SHAP)")
+    lead("Doğru tahmin yetmez; modelin <b>doğru nedenlerle</b> karar verip vermediğini de görmek istedik. "
+         "Her frekans bandının bir karara ne kadar katkı yaptığını Shapley değerleriyle ölçtük.")
     st.markdown("""
 **Yöntem.** EEG'yi uzmanların kullandığı 6 frekans bandına ayırdık. Bir bandı "çıkarmak", o bandın frekanslarını
 5 bağlam bölümünün hepsinden silmek demek. 6 bandın **64 olası alt kümesinin hepsi** denendiği için Shapley
@@ -882,6 +1017,8 @@ olasılık farkına eşit çıktı.
 
 def reproducibility():
     st.header("Tekrarlanabilirlik ve hesaplama maliyeti")
+    lead("Sonuçların bir kerelik şans olmadığını göstermek için veri dosyalarını, ara çıktıları ve ağırlıkları "
+         "özetleriyle doğruladık ve nihai adayı başka bir bilgisayarda yeniden ürettik.")
     c1, c2, c3, c4, c5 = st.columns(5)
     with c1: card("306 / 306", "EDF dosyası SHA-256 ile doğrulandı")
     with c2: card("100 / 100", "06.3 çıktı dosyasının SHA-256 özeti eşleşti", "green")
@@ -911,6 +1048,8 @@ tamamı **≈ 10 saniyede** puanlanıyor.
 
 def conclusion():
     st.header("Sonuç ve sınırlılıklar")
+    lead("Tek EEG kanalından beş uyku evresini tahmin eden küçük, nedensel bir CNN–LSTM kurduk ve hiç görmediği "
+         "12 kişide <b>Macro-F1 0,737</b> elde ettik. En büyük açık, uzmanların da en az anlaştığı <b>N1</b> evresi.")
     c1, c2 = st.columns(2)
     with c1:
         st.subheader("✅ Ne başardık")
@@ -956,12 +1095,18 @@ def move(step):
 with st.sidebar:
     st.markdown("## 🌙 Sunum")
     st.radio("Bölüm", names, key="section", label_visibility="collapsed")
+    st.caption("Ana akış: 1–8 · Destekleyici analizler: 9–11 · Demo ve kapanış: 12–13")
 current = names.index(st.session_state.section)
+st.markdown(f'<div class="crumb">Bölüm {current + 1} / {len(names)}</div>', unsafe_allow_html=True)
 SECTIONS[current][1]()
 st.markdown("---")
-p, _, n = st.columns([1, 4, 1])
-p.button("◀ Önceki", use_container_width=True, disabled=current == 0, on_click=move, args=(-1,))
-n.button("Sonraki ▶", use_container_width=True, disabled=current == len(names) - 1, on_click=move, args=(1,))
+p, mid, n = st.columns([2, 3, 2])
+p.button("◀ " + (names[current - 1] if current else "Önceki"), use_container_width=True, disabled=current == 0,
+         on_click=move, args=(-1,))
+mid.markdown(f'<div class="crumb" style="text-align:center;margin-top:8px">{current + 1} / {len(names)}</div>',
+             unsafe_allow_html=True)
+n.button((names[current + 1] if current < len(names) - 1 else "Sonraki") + " ▶", use_container_width=True,
+         disabled=current == len(names) - 1, on_click=move, args=(1,))
 if st.session_state.get("_shown_section") != st.session_state.section:
     st.session_state._shown_section = st.session_state.section
     import streamlit.components.v1 as components
