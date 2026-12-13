@@ -1146,10 +1146,13 @@ section[data-testid="stSidebar"] [class*="st-key-nav"] button:hover {{ backgroun
 section[data-testid="stSidebar"] .st-key-nav{current} button {{ background: #EAF6FE; }}
 section[data-testid="stSidebar"] .st-key-nav{current} button p {{ font-weight: 700; }}
 section[data-testid="stSidebar"] [data-testid="stVerticalBlock"] {{ gap: 0.1rem; }}
-.navhead {{ font-size: 15px; font-weight: 700; letter-spacing: 0.08em; color: #555555; margin: 16px 0 4px 12px; }}
+section[data-testid="stSidebar"] .navhead {{
+    font-size: 15px; font-weight: 700; letter-spacing: 0.08em; color: #555555;
+    padding: 12px 0 6px 12px; line-height: 1.5; overflow-wrap: anywhere;
+}}
 </style>""", unsafe_allow_html=True)
     for title, members in GROUPS:
-        st.markdown(f'<div class="navhead">{title}</div>', unsafe_allow_html=True)
+        st.html(f'<div class="navhead">{title}</div>')
         for k in members:
             st.button(names[k], key=f"nav{k}", type="tertiary", on_click=go, args=(k,), use_container_width=True)
 st.markdown(f'<div class="crumb">Bölüm {current + 1} / {len(names)}</div>', unsafe_allow_html=True)
