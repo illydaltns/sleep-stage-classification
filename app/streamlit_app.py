@@ -806,11 +806,9 @@ elle seçilen bant güçleri bu evrelerin örüntülerini yakalamakta zorlanıyo
             curves = read_csv("experiments/hparam_sweep_rep/curves.csv")
             show = summ[["arm", "learning_rate", "hidden_size", "dropout", "parameters", "best_val_macro_f1",
                          "final_train_loss", "final_val_loss"]].copy()
-            show.columns = ["Kol", "Öğrenme oranı", "LSTM boyutu", "Dropout", "Parametre", "En iyi doğr. Macro-F1",
-                            "Son eğitim kaybı", "Son doğr. kaybı"]
-            st.dataframe(show.style.format({"Öğrenme oranı": "{:g}", "Dropout": "{:g}", "Parametre": "{:,}",
-                                            "En iyi doğr. Macro-F1": "{:.4f}", "Son eğitim kaybı": "{:.3f}",
-                                            "Son doğr. kaybı": "{:.3f}"}),
+            show.columns = ["Kol", "LR", "LSTM", "Dropout", "Param.", "En iyi F1", "Eğitim kaybı", "Doğr. kaybı"]
+            st.dataframe(show.style.format({"LR": "{:g}", "Dropout": "{:g}", "Param.": "{:,}", "En iyi F1": "{:.4f}",
+                                            "Eğitim kaybı": "{:.3f}", "Doğr. kaybı": "{:.3f}"}),
                          hide_index=True, use_container_width=True)
             long = curves.melt(id_vars=["arm", "epoch"], value_vars=["train_loss", "val_loss"], var_name="küme",
                                value_name="kayıp").replace({"train_loss": "eğitim", "val_loss": "doğrulama"})
@@ -818,9 +816,10 @@ elle seçilen bant güçleri bu evrelerin örüntülerini yakalamakta zorlanıyo
                 x=alt.X("epoch:O", axis=alt.Axis(labelAngle=0)), y=alt.Y("kayıp:Q", scale=alt.Scale(zero=False)),
                 color=alt.Color("küme:N", scale=alt.Scale(domain=["eğitim", "doğrulama"], range=[ORANGE, SKY]),
                                 legend=alt.Legend(orient="top", title=None)),
-                facet=alt.Facet("arm:N", columns=4, title=None, header=alt.Header(labelFontSize=18, labelColor="#000000")))
+                facet=alt.Facet("arm:N", columns=4, title=None, sort=list(summ.arm),
+                                header=alt.Header(labelFontSize=18, labelColor="#000000")))
             st.subheader("Öğrenme eğrileri (her kol)")
-            st.altair_chart(chart(lines.properties(width=230, height=170), None))
+            st.altair_chart(chart(lines.properties(width=185, height=150), None))
             st.markdown("""
 **Nasıl yapıldı?** Öğrenme oranı, LSTM boyutu ve dropout referansın (1e-3, 32, 0,15) çevresinde **tek tek**
 değiştirildi; orijinal 54/12 ayrımı, tek seed, 3 epoch. Bu, sınırlı bir **duyarlılık deneyidir**; nihai model buna
@@ -934,6 +933,8 @@ def conclusion():
 
 **Gelecek:** tam bütçeli iç içe çapraz doğrulama, daha çok kanal ve veri seti, N1 için hedefli yöntemler, gerçek zamanlı akış.
 """)
+    with st.expander("📚 Kaynakça"):
+        st.markdown((ROOT / "reports/KAYNAKCA.md").read_text(encoding="utf-8"))
     st.success("Teşekkürler · Sorular?")
 
 
