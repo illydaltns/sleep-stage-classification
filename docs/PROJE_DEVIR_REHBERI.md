@@ -2,7 +2,7 @@
 
 ## Başlangıç noktası
 
-**06.7-B tamamlandı. Sıradaki adım Aşama 07.** Korunan E06 adayı tek EEG kanalı (Fpz–Cz) ve beş nedensel bölüm kullanıyor. Üç seed için ortalama doğrulama Macro-F1 **0,772628 ± 0,003668** (örneklem standart sapması). Nihai model seçilmedi ve bağımsız test yapılmadı.
+**Aşama 07 tamamlandı. Sıradaki adım Aşama 08 (Streamlit).** Nihai model E06 c5, seed 20261212 ([best.pt](../experiments/cnn_lstm_stage06_6/E06_c5_s20261212/best.pt)). Tek seferlik bağımsız testte Macro-F1 **0,7374**, accuracy 0,8995, κ 0,7993; üç seed test ortalaması 0,7344 ± 0,0034. Ayrıntılar [Aşama 07 raporunda](../reports/ASAMA_07_RAPORU.md).
 
 [06.7-B aday kaydı](../experiments/cnn_lstm_stage06_7b/candidate.json) 06.6 c5 ağırlıklarını koruyor. 20261212 için ilk ek epoch, Macro-F1 değerini 0,774325’ten 0,776845’e çıkardı. Diğer iki seed başlangıç ağırlıklarını korudu.
 
@@ -41,6 +41,7 @@ E06'nın en iyi tek koşusu seed 20261212 ile 0,7743 Macro-F1. Puanlar ortak 65.
 | 06.6 | [150 ve 300 saniye bağlam](../reports/ASAMA_06_6_RAPORU.md) · [Notebook](../notebooks/06_6_context.ipynb) · [Config](../configs/cnn_lstm_stage06_6.json) · [Özet](../experiments/cnn_lstm_stage06_6/summary.csv) |
 | 06.7-A | [Sınıf ağırlıklandırması](../reports/ASAMA_06_7A_RAPORU.md) · [Notebook](../notebooks/06_7a_class_weight.ipynb) · [Config](../configs/cnn_lstm_stage06_7a.json) · [Özet](../experiments/cnn_lstm_stage06_7a/summary.csv) |
 | 06.7-B | [Focal Loss ve CE](../reports/ASAMA_06_7B_RAPORU.md) · [Notebook](../notebooks/06_7b_focal_loss.ipynb) · [Config](../configs/cnn_lstm_stage06_7b.json) · [Özet](../experiments/cnn_lstm_stage06_7b/summary.csv) |
+| 07 | [Nihai model ve bağımsız test](../reports/ASAMA_07_RAPORU.md) · [Kilit](../configs/stage07_final.json) · [Sonuçlar](../experiments/stage07_final_test/test_results.json) |
 
 ### 06.7-B sonuçlarını klonda kontrol etme
 
@@ -80,4 +81,4 @@ Yeni deneylerde ortak seed'leri (20261210–20261212), E02 hedeflerini, 65.082 d
 | 08 | **Streamlit entegrasyonu.** Seçilen çıkarım hattını kanal sırası, normalizasyon ve eksik bağlam kontrolleriyle bağlayın. Model çıktısını model sürümü ve geçerli bağlamla gösterin. |
 | 09 | **Sürüm ve devir.** Model kartını, veri atfını, bağımlılıkları, test raporunu ve doğrulanmış ağırlık özetlerini paketleyin. Temiz klonda CPU çıkarımı ve notebook görüntülemeyi doğrulayın. |
 
-Aşama 07, ekip arkadaşına devredildi. Nihai seçim ve bağımsız test bu aşamanın kapsamındadır.
+Aşama 07 tamamlandı (nihai seçim ve tek seferlik bağımsız test). Sırada 08 ve 09 var.

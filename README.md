@@ -47,11 +47,12 @@ Temel model, 100 Hz Fpz–Cz kanalından bir epoch alan 6.245 parametreli 1D-CNN
 - [06.5](reports/ASAMA_06_5_RAPORU.md) Tek ve çift EEG kanalı.
 - [06.6](reports/ASAMA_06_6_RAPORU.md) 150 ve 300 saniye bağlam.
 - [06.7-A](reports/ASAMA_06_7A_RAPORU.md) Sınıf ağırlıklandırması.
+- [07](reports/ASAMA_07_RAPORU.md) Nihai model ve bağımsız test.
 - [06.7-B](reports/ASAMA_06_7B_RAPORU.md) Focal Loss ve CE karşılaştırması · [Notebook](notebooks/06_7b_focal_loss.ipynb)
 
 ## Güncel proje durumu
 
-**06.7-B tamamlandı. Sıradaki adım Aşama 07.** Korunan E06 adayı tek EEG kanalı (Fpz–Cz) ve beş nedensel bölüm kullanıyor. Üç seed için ortalama doğrulama Macro-F1 **0,772628 ± 0,003668** (örneklem standart sapması). Nihai model seçilmedi ve bağımsız test yapılmadı.
+**Aşama 07 tamamlandı. Sıradaki adım Aşama 08 (Streamlit).** Nihai model E06 c5, seed 20261212 ([best.pt](experiments/cnn_lstm_stage06_6/E06_c5_s20261212/best.pt)). Tek seferlik bağımsız testte Macro-F1 **0,7374**, accuracy 0,8995, κ 0,7993; üç seed test ortalaması 0,7344 ± 0,0034. Ayrıntılar [Aşama 07 raporunda](reports/ASAMA_07_RAPORU.md).
 
 [Aday kaydı](experiments/cnn_lstm_stage06_7b/candidate.json) · [Ağırlıklar ve yol haritası](docs/PROJE_DEVIR_REHBERI.md)
 
@@ -76,3 +77,4 @@ Windows x64 ve Python 3.12 ile proje kökünde `./scripts/setup.ps1` çalıştı
 ## Ekip üyelerinin GitHub üzerinden çalışma yöntemi
 
 Güncel `main` üzerinden görev dalı açın ve değişiklikleri pull request ile incelemeye gönderin. Erişim, dal koruması ve çakışma çözümü [kurulum rehberinde](docs/KURULUM_REHBERI.md#ekip-çalışması) açıklanır.
+
