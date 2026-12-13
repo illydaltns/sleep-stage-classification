@@ -24,6 +24,7 @@ from train_cnn_lstm_pilot import sha256
 from train_cnn_lstm_stage06_1 import Memory, create_model, evaluate_adaptation, raw_batch, read, state_fingerprint
 from train_cnn_lstm_stage06_2 import atomic_save, epoch_order, make_optimizer, update_selection
 from train_pilot_cnn import ROOT, EpochDataset, save_json
+from cnn_lstm_multichannel import create_multichannel_model
 
 OUT = ROOT / "experiments/cnn_lstm_stage06_4_rep"
 CONFIG = ROOT / "configs/cnn_lstm_stage06_4_rep.json"
@@ -53,15 +54,32 @@ def first_reduction(scores, spec, lr):
     return None
 
 
-def run_paths(arm, seed):
+def run_paths(arm, seed, cfg=None):
+    # Later stages reuse this loop with their own output folder and model tag.
+    cfg = cfg or {}
     run_id = f"{arm}_s{seed}"
-    directory = OUT / run_id
-    model_path = ROOT / "models" / f"stage06_4_rep_{run_id}"
+    directory = (ROOT / cfg["output"] if "output" in cfg else OUT) / run_id
+    model_path = ROOT / "models" / f"{cfg.get('tag', 'stage06_4_rep')}_{run_id}"
     return run_id, directory, model_path.with_name(model_path.name + "_best.pt"), \
         model_path.with_name(model_path.name + "_last.pt")
 
 
+def arm_channels(base, spec):
+    return tuple(spec.get("channels", [base["channel"]]))
+
+
+def build_model(base, seed, spec):
+    channels = arm_channels(base, spec)
+    if len(channels) == 1:
+        model = create_model(base, seed)
+    else:
+        model = create_multichannel_model(base, seed, len(channels))
+    return model.configure_encoder(spec["mode"])
+
+
 def reference_comparison(cfg, seed, history):
+    if str(seed) not in cfg.get("reference", {}):
+        return None
     path = ROOT / cfg["reference"][str(seed)]
     if not path.is_file():
         return None
@@ -80,7 +98,7 @@ def main(arm, seed, cfg=None):
     base = read(ROOT / cfg["base_config"])
     spec = cfg["arms"][arm]
     batch_size = base["batch_size"]
-    run_id, directory, best_path, last_path = run_paths(arm, seed)
+    run_id, directory, best_path, last_path = run_paths(arm, seed, cfg)
     if (directory / "evaluation.json").is_file():
         print(f"{run_id}: complete; skipped", flush=True)
         return
@@ -93,7 +111,7 @@ def main(arm, seed, cfg=None):
     random.seed(seed)
     wall_start = perf_counter()
     memory = Memory()
-    train, val = [EpochDataset(role=role, scenario=base["scenario"], channels=(base["channel"],),
+    train, val = [EpochDataset(role=role, scenario=base["scenario"], channels=arm_channels(base, spec),
                                sequence_length=5) for role in ("train", "validation")]
     roles = read(ROOT / "data/splits/final_subjects.json")["roles"]
     assert [len(roles[k]) for k in ("train", "validation", "test")] == [54, 12, 12]
@@ -102,7 +120,7 @@ def main(arm, seed, cfg=None):
     steps_per_epoch = math.ceil(len(train.indices) / batch_size)
     total = cfg["max_epochs"] * steps_per_epoch
 
-    model = create_model(base, seed).configure_encoder(spec["mode"])
+    model = build_model(base, seed, spec)
     initial_sha = state_fingerprint(model)
     optimizer = make_optimizer(model, base, cfg, arm)
     scheduler = make_scheduler(optimizer, spec["scheduler"])
@@ -146,7 +164,7 @@ def main(arm, seed, cfg=None):
         print(f"{run_id}: resumed at step {progress['step']}", flush=True)
     elif "fork_from" in spec:
         # Rebuild the shared prefix from the constant-LR arm's epoch-end snapshot.
-        parent_id, parent_dir, parent_best, _ = run_paths(spec["fork_from"], seed)
+        parent_id, parent_dir, parent_best, _ = run_paths(spec["fork_from"], seed, cfg)
         parent = read(parent_dir / "evaluation.json")
         assert parent["provenance"]["initial_state_sha256"] == initial_sha
         scores = [h["macro_f1"] for h in parent["history"] if h["kind"] == "epoch"]
@@ -244,8 +262,8 @@ def main(arm, seed, cfg=None):
             atomic_save(payload() | {"best": best}, snapshots / f"epoch_{progress['epoch']}.pt")
 
     if forked_complete:
-        parent_dir = run_paths(spec["fork_from"], seed)[1]
-        shutil.copyfile(run_paths(spec["fork_from"], seed)[3], last_path)
+        _, parent_dir, _, parent_last = run_paths(spec["fork_from"], seed, cfg)
+        shutil.copyfile(parent_last, last_path)
         shutil.copyfile(parent_dir / "train_history.csv", directory / "train_history.csv")
     else:
         last = progress["history"][-1]
@@ -254,7 +272,7 @@ def main(arm, seed, cfg=None):
         pd.DataFrame(progress["train_log"]).to_csv(directory / "train_history.csv", index=False)
     for kind, checkpoint in (("best", best_path), ("last", last_path)):
         saved = torch.load(checkpoint, map_location="cpu", weights_only=True)
-        restored = create_model(base, seed).configure_encoder(spec["mode"])
+        restored = build_model(base, seed, spec)
         restored.load_state_dict(saved["state"])
         _, actual = evaluate_adaptation(restored, val, cfg["evaluation_batch_size"], memory)
         np.testing.assert_array_equal(actual, np.load(directory / f"predictions_{saved['step']}.npy", allow_pickle=False))
