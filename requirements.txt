@@ -11,3 +11,5 @@ nbconvert==7.17.2
 psutil==7.2.2
 tqdm==4.70.1
 xlrd==2.0.2
+streamlit==1.68.0
+altair==6.4.0
