@@ -554,7 +554,6 @@ def macro_f1(y, p):
     return float(np.mean(scores))
 
 
-@st.cache_resource(show_spinner="Model geceyi puanlıyor…", max_entries=4)
 def score_night(psg_path, hyp_path):
     import time
     t = time.perf_counter()
@@ -565,27 +564,31 @@ def score_night(psg_path, hyp_path):
     return {"x": x, "ok": ok, "labels": labels, "probs": probs, "seconds": time.perf_counter() - t}
 
 
-def saved_upload(upload, folder):
-    import hashlib
-    data = upload.getvalue()
-    path = folder / hashlib.sha256(data).hexdigest()[:16] / upload.name
-    if not path.exists():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(data)
-    return path
+
+score_archive = st.cache_resource(show_spinner="Model geceyi puanlıyor…", max_entries=4)(score_night)
+
+
+@st.cache_resource(show_spinner="Model geceyi puanlıyor…", max_entries=1, scope="session")
+def score_upload(psg_data, hyp_data):
+    from tempfile import TemporaryDirectory
+
+    with TemporaryDirectory(prefix="uyku_demo_") as folder:
+        psg = Path(folder) / "night-PSG.edf"
+        psg.write_bytes(psg_data)
+        hyp = None
+        if hyp_data is not None:
+            hyp = Path(folder) / "night-Hypnogram.edf"
+            hyp.write_bytes(hyp_data)
+        return score_night(psg, hyp)
 
 
 def demo():
-    import tempfile
     st.header("Canlı demo: kaydı siz verin, model puanlasın")
-    if not inference.available() and not inference.RAW.is_dir():
-        st.warning("Demo için veri gerekli (kurulum rehberindeki veri indirme adımı).")
     lead("Kilitli nihai model bir gecenin tamamını puanlar: otomatik uyku raporu, evre süreleri ve hipnogram. "
          "Uzman hipnogramı varsa sonuçlar uzmanla karşılaştırılır; ardından tek bir bölümün olasılıklarına ve "
          "SHAP açıklamasına inilir.")
     source = st.radio("Gece kaynağı", ["🗄️ Arşivden bir test gecesi seçeceğim", "📂 Kendi EDF dosyamı yükleyeceğim"],
                       horizontal=True)
-    psg = hyp = None
     if source.startswith("📂"):
         c1, c2 = st.columns(2)
         with c1: up_psg = st.file_uploader("PSG kaydı (…-PSG.edf) · zorunlu", type=["edf"])
@@ -595,11 +598,14 @@ def demo():
         if up_psg is None:
             st.info("Bir PSG dosyası yükleyin ya da yukarıdan arşivden bir test gecesi seçin.")
             return
-        folder = Path(tempfile.gettempdir()) / "uyku_demo"
-        psg = saved_upload(up_psg, folder)
-        if up_hyp is not None:
-            hyp = saved_upload(up_hyp, folder)
+        scorer = score_upload
+        args = (up_psg.getvalue(), up_hyp.getvalue() if up_hyp is not None else None)
     else:
+        missing = inference.missing_archive_files()
+        if missing:
+            st.warning(f"Arşiv için data/processed klasöründe eksik dosya: {', '.join(missing)}. "
+                       "Veri hazırlama adımını tamamlayın veya kendi EDF dosyanızı yükleyin.")
+            return
         preds = read_csv(f"experiments/stage07_final_test/test_predictions_s{inference.lock()['final_seed']}.csv")
         nights = sorted(preds.recording.unique())
         rec = st.selectbox("Test gecesi (bu 12 kişi eğitimde hiç kullanılmadı)", nights,
@@ -608,8 +614,10 @@ def demo():
         if psg is None:
             st.warning("Bu gecenin EDF dosyası yerelde yok (data/raw/sleep_edf).")
             return
+        scorer = score_archive
+        args = (psg, hyp)
     try:
-        night = score_night(str(psg), str(hyp) if hyp else None)
+        night = scorer(*args)
     except Exception as error:  # user files may be malformed
         st.error(f"Dosya okunamadı: {error}")
         return

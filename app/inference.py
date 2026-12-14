@@ -53,8 +53,12 @@ def signal():
     return np.load(SIGNAL, mmap_mode="r", allow_pickle=False)
 
 
+def missing_archive_files():
+    return [p.name for p in (SIGNAL, ROOT / "data/processed/epochs.csv") if not p.is_file()]
+
+
 def available():
-    return SIGNAL.is_file()
+    return not missing_archive_files()
 
 
 @lru_cache(maxsize=1)
