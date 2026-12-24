@@ -3,7 +3,7 @@
 **Nedensel CNN–LSTM, katılımcı bazlı değerlendirme ve frekans bandı açıklamaları**
 
 Hitit Üniversitesi · Mühendislik ve Doğa Bilimleri Fakültesi · Bilgisayar Mühendisliği
-Yapay Sinir Ağları dersi · Proje raporu · Öğretim üyesi: Doç. Dr. Ömer Faruk Akmeşe
+Yapay Sinir Ağları · 2026-2027 Güz Dönemi · Proje raporu · Ders sorumlusu: Doç. Dr. Ömer Faruk Akmeşe
 
 | Hazırlayan | Numara |
 | --- | --- |
