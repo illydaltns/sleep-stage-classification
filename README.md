@@ -49,7 +49,7 @@ Temel model, 100 Hz Fpz–Cz kanalından bir epoch alan 6.245 parametreli 1D-CNN
 - [06.7-A](reports/ASAMA_06_7A_RAPORU.md) Sınıf ağırlıklandırması.
 - [07](reports/ASAMA_07_RAPORU.md) Nihai model ve bağımsız test.
 - 08 Streamlit sunumu ve canlı demo ([app/streamlit_app.py](app/streamlit_app.py)).
-- 09 [Proje raporu](reports/PROJE_RAPORU.md) ve [model kartı](docs/MODEL_KARTI.md).
+- 09 [Proje raporu](reports/PROJE_RAPORU.md) ([PDF](reports/PROJE_RAPORU.pdf), [Word](reports/PROJE_RAPORU.docx)) ve [model kartı](docs/MODEL_KARTI.md).
 - [06.7-B](reports/ASAMA_06_7B_RAPORU.md) Focal Loss ve CE karşılaştırması · [Notebook](notebooks/06_7b_focal_loss.ipynb)
 
 ## Güncel proje durumu

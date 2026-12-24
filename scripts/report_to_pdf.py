@@ -1,4 +1,7 @@
-"""Render reports/PROJE_RAPORU.md (and the bibliography) to reports/PROJE_RAPORU.pdf.
+"""Render reports/PROJE_RAPORU.md to a plain preview, reports/PROJE_RAPORU_onizleme.pdf.
+
+The submitted report with the cover page is reports/PROJE_RAPORU.pdf (editable: PROJE_RAPORU.docx);
+this script does not touch it.
 
 Small Markdown subset (headings, paragraphs, lists, tables, images, links, bold, code) -> HTML,
 then Microsoft Edge headless prints the PDF. No third-party packages are needed.
@@ -102,16 +105,13 @@ def convert(md, base):
 
 def main():
     body = convert((REPORTS / "PROJE_RAPORU.md").read_text(encoding="utf-8"), REPORTS)
-    refs = REPORTS / "KAYNAKCA.md"
-    if refs.is_file():
-        body += '\n<div style="page-break-before:always"></div>\n' + convert(refs.read_text(encoding="utf-8"), REPORTS)
     page = REPORTS / "PROJE_RAPORU.html"
     page.write_text(f'<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Proje Raporu</title>'
                     f"<style>{CSS}</style></head><body>{body}</body></html>", encoding="utf-8")
     edge = next((p for p in EDGE if p.is_file()), None)
     if edge is None:
         sys.exit("Microsoft Edge not found; open reports/PROJE_RAPORU.html and print to PDF.")
-    pdf = REPORTS / "PROJE_RAPORU.pdf"
+    pdf = REPORTS / "PROJE_RAPORU_onizleme.pdf"
     subprocess.run([str(edge), "--headless", "--disable-gpu", "--no-pdf-header-footer",
                     f"--print-to-pdf={pdf}", page.as_uri()], check=True, timeout=120)
     page.unlink()
