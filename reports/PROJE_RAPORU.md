@@ -162,7 +162,7 @@ Bu, sınırlı bir **duyarlılık deneyidir**. Nihai model buna göre değiştir
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | **Referans** | 1e-3 | 32 | 0,15 | 15.605 | **0,7637** (3) | 0,416 | 0,243 |
 | lr3e-4 | 3e-4 | 32 | 0,15 | 15.605 | 0,7367 (3) | 0,437 | 0,289 |
-| lr3e-3 | 3e-3 | 32 | 0,15 | 15.605 | 0,7627 (1) | 0,415 | 0,260 |
+| lr3e-3 | 3e-3 | 32 | 0,15 | 15.605 | 0,7627 (1) | 0,414 | 0,260 |
 | h16 | 1e-3 | 16 | 0,15 | 9.253 | 0,7592 (3) | 0,435 | 0,262 |
 | h64 | 1e-3 | 64 | 0,15 | 34.453 | 0,7548 (3) | 0,406 | 0,279 |
 | drop0 | 1e-3 | 32 | 0 | 15.605 | 0,7618 (3) | 0,403 | 0,265 |
@@ -187,7 +187,7 @@ Bu, sınırlı bir **duyarlılık deneyidir**. Nihai model buna göre değiştir
 - **Kural:** üç E06 c5 ağırlık kaydı içinde doğrulama Macro-F1'ı en yüksek rastgelelik tohumunun seçilmesi. Seçilen tohum **20261212** (0,7768); diğerleri 0,7709 ve 0,7702.
 - **Kodda denetim:** değerlendirme betiği teste dokunmadan önce seçilen tohumun kilitte kayıtlı olduğunu doğrular (src/evaluation/evaluate_stage07_test.py, 93–99. satırlar). Ardından üç ağırlık kaydının doğrulama skorlarını birebir yeniden üretir.
 - **Tek kullanım:** test_results.json varsa betik yeniden çalışmayı reddeder.
-- **Zaman sırası:** kilit dosyası 13:21'de yazıldı. Test tahminleri 13:25–13:26 arasında, tek bir koşuda üretildi (logs/stage07_test.log).
+- **Zaman sırası:** kilit dosyası 13:21'de yazıldı. Test tahminleri 13:25–13:26 arasında, tek bir koşuda üretildi (yerel günlük: logs/stage07_test.log; depoda yer almaz).
 
 **İkincil sonuçlar.** Diğer iki ağırlık kaydı, kilitte önceden tanımlanan **ikincil tohum karşılaştırmasında** aynı test hedefleriyle değerlendirildi ("test sonuçları seçimi asla değiştirmez"). Bu nedenle resmi sonuç **0,7374**'tür; 0,7344 ± 0,0034 tohumlar arasındaki değişkenliği gösterir.
 
@@ -259,7 +259,7 @@ Evre bazında F1 (ortalama): W 0,979 · N1 0,443 · N2 0,845 · N3 0,803 · REM 
 
 **Kurulum:**
 
-- **Özellikler:** her bölümden elle 20 özellik çıkarıldı: 6 frekans bandının logaritmik ve göreli gücü, Hjorth hareketlilik ve karmaşıklığı, genlik istatistikleri, tepe frekansı.
+- **Özellikler:** her bölümden elle 20 özellik çıkarıldı: 6 frekans bandının logaritmik ve göreli gücü, iki bant oranı (delta/beta, theta/alfa), Hjorth hareketlilik ve karmaşıklığı, genlik istatistikleri, tepe frekansı.
 - **Bağlam:** aynı 5 bölümlük geçmiş, toplam 100 özellik.
 - **Model:** çok sınıflı lojistik regresyon.
 - **Adil karşılaştırma:** aynı katlar, aynı iç doğrulama ve test kuralları. Optimizasyon ve eğitim bütçeleri modele özgüdür.
@@ -311,7 +311,7 @@ SHAP, model çıktısındaki farkı özellikler arasında Shapley değerleriyle 
 - REM için en büyük pozitif katkı theta bandında görüldü.
 - W'de alfa, beta ve gama ile birlikte delta da katkı yapıyor. Delta katkısının alın elektrodundaki göz hareketlerinden gelmesi **olası bir açıklamadır**; bu analizle kanıtlanmadı.
 - N1 için baskın bir bant yok; bu, modelin N1'deki zayıflığıyla uyumlu.
-- Çapraz doğrulama modelleri aynı deseni gösterdi.
+- Çapraz doğrulama modelleri genel olarak benzer bir desen gösterdi.
 
 REM delta katkısı Tablo 11'de +0,35, Şekil 10'da +0,15'tir. Tablo nihai modelin doğrulama örneklerine, şekil ise dört ayrı kat modelinin dış test örneklerine dayanır. Bantların sıfırlanması özgün EEG dağılımı dışında sinyaller oluşturabilir. Sonuçlar, modelin bu müdahaleye yanıtını betimler ve fizyolojik nedensellik göstermez.
 
@@ -337,7 +337,7 @@ E06 c5, 15.605 parametreyle ayrılmış test kümesinde 0,7374 Macro-F1, 0,8995 
 
 ## Veri ve kod erişilebilirliği
 
-Kaynak kod, sonuç dosyaları ve Streamlit uygulaması: [https://github.com/illydaltns/sleep­stage­classification](https://github.com/illydaltns/sleep-stage-classification). Ham EEG kayıtları PhysioNet'te kamuya açıktır [3], depoda yer almaz. Model PyTorch [14] ile yazıldı, hipnogramlar MNE­Python [15] ile okundu. Toplu normalizasyon [16] ve dropout [17] özgün çalışmalardaki yöntemlerdir.
+Kaynak kod, sonuç dosyaları ve Streamlit uygulaması: [https://github.com/illydaltns/sleep-stage-classification](https://github.com/illydaltns/sleep-stage-classification). Ham EEG kayıtları PhysioNet'te kamuya açıktır [3], depoda yer almaz. Model PyTorch [14] ile yazıldı, hipnogramlar MNE-Python [15] ile okundu. Toplu normalizasyon [16] ve dropout [17] özgün çalışmalardaki yöntemlerdir.
 
 ## Kaynakça
 
@@ -367,9 +367,9 @@ Kaynak kod, sonuç dosyaları ve Streamlit uygulaması: [https://github.com/illy
 
 [13] S. M. Lundberg ve S.-I. Lee, “A Unified Approach to Interpreting Model Predictions,” NeurIPS 30, 4765–4774, 2017. [Konferans metni](https://proceedings.neurips.cc/paper/2017/hash/8a20a8621978632d76c43dfd28b67767-Abstract.html).
 
-[14] A. Paszke ve ark., “PyTorch: An Imperative Style, High­Performance Deep Learning Library,” NeurIPS 32, 2019.
+[14] A. Paszke ve ark., “PyTorch: An Imperative Style, High-Performance Deep Learning Library,” NeurIPS 32, 2019.
 
-[15] A. Gramfort ve ark., “MEG and EEG data analysis with MNE­Python,” Frontiers in Neuroscience, 7, 267, 2013. doi: [10.3389/fnins.2013.00267](https://doi.org/10.3389/fnins.2013.00267).
+[15] A. Gramfort ve ark., “MEG and EEG data analysis with MNE-Python,” Frontiers in Neuroscience, 7, 267, 2013. doi: [10.3389/fnins.2013.00267](https://doi.org/10.3389/fnins.2013.00267).
 
 [16] S. Ioffe ve C. Szegedy, “Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift,” ICML, 448–456, 2015.
 
